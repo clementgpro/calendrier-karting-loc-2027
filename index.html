@@ -19,10 +19,9 @@
 <body>
 <header>
   <h1>Karting en location 2027</h1>
-  <p class="par">par <a href="https://clementgpro.github.io/sponsoring/">Clément Guet</a>, pilote de karting</p>
+  <p class="par">par <a href="https://clementgpro.github.io/sponsoring/">Clément Guet</a><span class="long">, pilote de karting</span></p>
   <input type="search" id="q" placeholder="Rechercher" aria-label="Rechercher une course">
   <button type="button" id="fav" aria-pressed="false">★ Mes courses <b id="nb-fav">0</b></button>
-  <button type="button" id="ics"><span class="long">Exporter vers l'</span><span class="ag">agenda</span></button>
 </header>
 <form class="filtres" id="filtres" aria-label="Filtres">
   <div class="types" role="group" aria-label="Type de course">
@@ -34,7 +33,7 @@
     <label>autour de <input id="ville" list="villes" value="Nantes" autocomplete="off" aria-label="Ville de départ"></label><datalist id="villes"></datalist>
     <button type="button" id="moi">Ma position</button>
   </div>
-  <button type="button" class="select" id="plus" aria-expanded="false">Tri et autres filtres</button>
+  <button type="button" class="select" id="plus" aria-expanded="false">Filtres</button>
   <span id="geo" role="status"></span>
 </form>
 <div class="etat"><span id="compte" role="status"></span><span id="actifs"></span></div>
@@ -49,8 +48,9 @@
   </div>
 </main>
 <footer>
-  <button type="button" data-feuille="courses" aria-pressed="true">Courses</button>
+  <button type="button" data-feuille="courses" aria-pressed="true">Courses <b id="nb"></b></button>
   <button type="button" data-feuille="circuits" aria-pressed="false">Circuits</button>
+  <button type="button" id="ics">Exporter vers l'agenda</button>
 </footer>
 <div id="menu" role="dialog" aria-label="Filtrer la colonne" hidden></div>
 <script src="data.js"></script>

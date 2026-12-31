@@ -62,6 +62,8 @@
   const sauver = () => { try { localStorage.setItem("karting2027-favs", JSON.stringify([...favs])); } catch (e) {} };
 
   // filtres[colonne] = valeurs décochées
+  let nbFiltres = 0;
+  const libPlus = () => { $("#plus").textContent = document.body.classList.contains("plus") ? "Fermer" : "Filtres" + (nbFiltres ? ` (${nbFiltres})` : ""); };
   let filtres = {}, tri = { k: "date", s: 1 }, seulFav = false, visibles = [];
   // Filtres dans l'adresse, pour partager une vue
   new URLSearchParams(location.hash.slice(1)).forEach((v, k) => {
@@ -99,16 +101,21 @@
       return `<tr${neuf ? ' class="mois"' : ""}><td class="e"><button type="button" data-id="${c.id}" aria-pressed="${f}" aria-label="Garder ${esc(c.titre)}, ${dateTxt(c)}">${f ? "★" : "☆"}</button></td>` +
         COLS.map(x => `<td${x.cl ? ` class="${x.cl}"` : ""}>${x.h(c)}</td>`).join("") +
         `<td class="note">${esc(c.note || "")}</td>` +
-        `<td class="mob"><a href="${esc(c.url)}" target="_blank" rel="noopener"><span class="md"><b>${esc(dateTxt(c))}</b>${jourDe(c).slice(0, 3)}.</span><span class="mi"><b>${esc(nom(c.circuit))}</b> ${c.trace ? col("trace").h(c) : ""}<span class="g"> ${km[c.circuit]} km</span><br>${esc(c.titre)}<br><span class="g">${[c.kart, c.heure, c.prix, c.public !== "adulte" && PUBLIC[c.public]].filter(Boolean).map(esc).join(" · ")}</span>${c.verif ? `<br><span class="confirmer">À vérifier. ${esc(c.note || "")}</span>` : ""}</span><span class="p ${c.type}">${c.h ? c.h + "H" : "Sprint"}</span></a></td></tr>`;
+        `<td class="mob"><a href="${esc(c.url)}" target="_blank" rel="noopener"><span class="md"><b>${esc(dateTxt(c))}</b>${jourDe(c).slice(0, 3)}.</span><span class="mi"><b>${esc(nom(c.circuit))}</b> ${c.trace ? col("trace").h(c) : ""}<span class="g"> ${km[c.circuit]} km</span><br>${esc(c.titre)}<span class="g">${["", c.kart, c.heure, c.prix, c.public !== "adulte" && PUBLIC[c.public]].filter((x, i) => !i || x).map(x => esc(x).replace(/ /g, "\u00a0")).join(" · ")}</span>${c.verif ? `<br><span class="confirmer">À vérifier. ${esc(c.note || "")}</span>` : ""}</span><span class="p ${c.type}">${c.h ? c.h + "H" : "Sprint"}</span></a></td></tr>`;
     }).join("");
     // Choix courts : on montre ce qui est gardé, sinon ce qui est retiré
     const garde = c => toutes(c).filter(v => !filtres[c.k].has(v));
     const actifs = COLS.filter(c => filtres[c.k]), max = $("#dist").value, q = $("#q").value.trim();
     $("#compte").textContent = visibles.length === base.length ? `${base.length} courses` : `${visibles.length} sur ${base.length} courses`;
-    $("#actifs").innerHTML = actifs.map(c => {
+    const puces = actifs.filter(c => c.k !== "type" || filtres.type.size !== 1); // le type se lit déjà sur les boutons
+    $("#actifs").innerHTML = puces.map(c => {
       const v = garde(c), s = [...filtres[c.k]];
       return `<button type="button" data-oter="${c.k}" aria-label="Retirer le filtre ${c.n}">${c.n} : ${esc(!v.length ? "rien" : v.length <= 3 ? v.join(", ") : s.length <= 3 ? "sauf " + s.join(", ") : v.length + " choix")} ×</button>`;
-    }).join("") + (actifs.length || q || max || seulFav ? '<button type="button" class="tout" data-oter="*">Tout effacer</button>' : "");
+    }).join("") + (max ? `<button type="button" data-oter="km" aria-label="Retirer le rayon">${max} km autour de ${esc(depart.nom)} ×</button>` : "") + (actifs.length || q || max || seulFav ? '<button type="button" class="tout" data-oter="*">Tout effacer</button>' : "");
+    $("#nb").textContent = visibles.length;
+    $(".etat").classList.toggle("neutre", !(puces.length || max || q || seulFav));
+    nbFiltres = actifs.filter(c => c.k !== "type").length + (max ? 1 : 0);
+    libPlus();
     $("#fav").setAttribute("aria-pressed", seulFav);
     $("#nb-fav").textContent = favs.size;
     $("#ics").disabled = !visibles.length;
@@ -186,7 +193,7 @@
     rendre();
   });
   $("#dist").addEventListener("change", rendre);
-  $("#plus").addEventListener("click", () => $("#plus").setAttribute("aria-expanded", document.body.classList.toggle("plus")));
+  $("#plus").addEventListener("click", () => { $("#plus").setAttribute("aria-expanded", document.body.classList.toggle("plus")); libPlus(); });
   const dire = t => { $("#geo").textContent = t; };
   function partir(p) { demande++; depart = p; $("#ville").value = p.nom; dire(""); mesurer(); rendre(); circuits(); }
   // Villes : service public geo.api.gouv.fr, seul le nom tapé est envoyé
@@ -233,7 +240,7 @@
   $("#actifs").addEventListener("click", e => {
     const k = e.target.dataset.oter;
     if (!k) return;
-    if (k === "*") { filtres = {}; seulFav = false; $("#q").value = ""; $("#dist").value = ""; } else delete filtres[k];
+    if (k === "*") { filtres = {}; seulFav = false; $("#q").value = ""; $("#dist").value = ""; } else if (k === "km") $("#dist").value = ""; else delete filtres[k];
     rendre();
   });
   $("#lignes").addEventListener("click", e => {
@@ -277,7 +284,7 @@
     $("#f-courses").hidden = x !== "courses"; $("#f-circuits").hidden = x !== "circuits";
     $(".etat").hidden = $("#filtres").hidden = x !== "courses";
   }
-  $("footer").addEventListener("click", e => { if (e.target.dataset.feuille) feuille(e.target.dataset.feuille); });
+  $("footer").addEventListener("click", e => { const b = e.target.closest("[data-feuille]"); if (b) feuille(b.dataset.feuille); });
   $("#q").addEventListener("focus", () => feuille("courses"));
   function circuits() {
   $("#circuits").innerHTML = Object.keys(CIRCUITS).sort((a, b) => km[a] - km[b]).map(k => {
