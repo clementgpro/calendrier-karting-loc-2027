@@ -12,3 +12,5 @@ Site statique, sans installation : ouvrir `index.html`.
 https://clementgpro.github.io/calendrier-karting-loc-2027/
 
 Publié par GitHub Pages depuis la branche `main` : chaque `git push` met le site à jour en une ou deux minutes.
+
+Après une modification de `style.css`, `app.js` ou `data.js`, augmenter le `?v=` dans `index.html`, sinon les visiteurs gardent l'ancienne version pendant une dizaine de minutes.
