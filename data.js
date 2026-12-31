@@ -14,6 +14,7 @@
     rkj:       { nom: "Racing Kart Jade", ville: "Saint-Michel-Chef-Chef", dep: "44", lat: 47.1689, lon: -2.1448, site: "https://rkj.fr/calendrier-des-evenements/", tel: "02 40 82 11 12", piste: "1 000 m" },
     challans:  { nom: "Karting de Challans", ville: "Challans", dep: "85", lat: 46.8507, lon: -1.8486, site: "https://www.karting-challans.fr/index.php/challenge-trophee/trophee-course-endurance", tel: "02 51 93 33 44", note: "Une seule date 2027 publiée. Les 300 Tours (octobre) et le Téléthon (décembre) ont eu lieu en 2026." },
     cholet:    { nom: "MK Racing", ville: "Cholet", dep: "49", lat: 47.0578, lon: -0.9789, site: "https://www.kartingcholet.fr/catalogue/evenements/", tel: "06 88 88 98 46", piste: "816 m" },
+    argenton:  { nom: "Val d'Argenton", ville: "Argentonnay", dep: "79", lat: 46.9848, lon: -0.4446, site: "https://pks-loisirs.fr/courses-stages/", tel: "05 49 80 28 11", piste: "1 280 m" },
     laval:     { nom: "Circuit Beausoleil", ville: "Laval", dep: "53", lat: 48.0363, lon: -0.7429, site: "https://www.karting-laval.fr/courses-ffsa/", tel: "02 43 49 15 95", piste: "1 224 m" },
     lemans:    { nom: "Karting des 24 Heures", ville: "Le Mans", dep: "72", lat: 47.9394, lon: 0.2121, site: "https://www.lemans-karting.com/karting/open-kart/", tel: "02 43 40 80 01" },
     alliot:    { nom: "Circuit Philippe Alliot", ville: "Belleville-sur-Vie", dep: "85", lat: 46.7735, lon: -1.4296, site: "https://karting-philippealliot.com/", tel: "02 51 41 05 05", piste: "916 m", attente: "Pas de date 2027 publiée. En 2026 : endurances d'Halloween et de Noël, annoncées sur Facebook." },
@@ -222,6 +223,24 @@
 
   /* ---------------- CHALLANS ---------------- */
   add("challans", { titre: "Kartiflette, 4H", type: "endurance", h: 4, kart: "270cc", heure: "8h30", prix: "420 € / équipe", note: "Tartiflette comprise, 17 équipes maximum." }, ["01-31"]);
+
+  /* ---------------- VAL D'ARGENTON (PKS LOISIRS) ---------------- */
+  // MM-JJ | id de la fiche de réservation Apex
+  function pks(base, lignes) {
+    add("argenton", base, lignes.map(function (l) {
+      var p = l.split("|");
+      return { d: p[0], url: "https://www.apex-timing.com/gokarts/event_booking.php?center=266&id=" + p[1] };
+    }));
+  }
+  var SR = { titre: "Small Race", type: "sprint", kart: "270cc", heure: "8h30", prix: "70 € / pilote", note: "Dès 14 ans, 40 min de roulage." };
+  pks(Object.assign({}, SR, { titre: "Small Race inter-pistes", prix: "69 € / pilote" }), ["02-07|3963"]);
+  pks(SR, ["03-07|3964", "04-04|3965", "09-05|3966", "11-14|3967"]);
+  pks({ titre: "Rotax Race", type: "sprint", kart: "Rotax 125", heure: "8h30", prix: "150 € / pilote", note: "40 min de roulage." },
+    ["02-14|3968", "03-14|3969", "04-18|3970", "09-26|3971", "11-07|3972"]);
+  var ER = { type: "endurance", kart: "270cc", heure: "8h" };
+  pks(Object.assign({ titre: "Endu-Race 4H", h: 4, prix: "380 € / équipe" }, ER), ["02-21|3973"]);
+  pks(Object.assign({ titre: "Endu-Race 7H", h: 7, prix: "660 € / équipe" }, ER), ["03-21|3974", "11-28|3977"]);
+  pks(Object.assign({ titre: "Endu-Race 10H", h: 10, prix: "950 € / équipe", note: "Deux courses de 5H." }, ER), ["05-29|3975", "10-30|3976"]);
 
   courses.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.circuit < b.circuit ? -1 : a.circuit > b.circuit ? 1 : 0); });
   courses.forEach(function (c) {

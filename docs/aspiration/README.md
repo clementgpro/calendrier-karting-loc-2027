@@ -19,6 +19,7 @@ Dernier relevé : 31/12/2026, saison 2027. Une fiche par circuit dans ce dossier
 | [Racing Kart Jade](racing-kart-jade.md) | 558 | toutes les courses SWS | articles + affiche | facile |
 | [City Kart](city-kart.md) | absent | | page City Kart Race | facile |
 | [Ancenis](ancenis.md) | 1039 | aucune | Facebook | moyenne |
+| [Val d'Argenton](val-argenton.md) | non trouvé | | billetterie Apex | facile |
 | [Challans](challans.md) | 146 | aucune | page Endurance | facile |
 | [Sans date 2027](sans-date.md) | Mecamax 837 | aucune | Facebook surtout | à surveiller |
 
