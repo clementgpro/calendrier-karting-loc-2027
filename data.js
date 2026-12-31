@@ -1,0 +1,205 @@
+/* Calendrier karting location 2027 : toutes les données du site.
+   Pour ajouter une course : une ligne dans le bon bloc, puis `node outils/verifier.js`.
+   Dates au format MM-JJ (année 2027). Relevé du 31/12/2026. */
+(function (root) {
+  var ANNEE = 2027;
+  var RELEVE = "2026-12-31";
+
+  // lat, lon : position de la piste (OpenStreetMap), sert au filtre de distance.
+  var CIRCUITS = {
+    jovikart:  { nom: "JoviKart", ville: "Le Bignon", dep: "44", lat: 47.1234, lon: -1.4972, site: "https://www.jovikart.com/event/", tel: "02 40 26 19 19", piste: "900 m" },
+    citykart:  { nom: "City Kart", ville: "Sautron", dep: "44", lat: 47.2641, lon: -1.7017, site: "https://www.city-kart.fr/evenements-nantes/city-kart-race/", tel: "02 85 52 20 40", piste: "700 m", note: "Les 4H30 de City Kart sont annoncées pour 2027, sans date pour l'instant." },
+    ancenis:   { nom: "Plein Gaz Karting", ville: "Ancenis", dep: "44", lat: 47.3957, lon: -1.186, site: "https://www.pleingazkarting44.fr/evenements", tel: "02 40 96 29 26", piste: "1 170 m" },
+    solokart:  { nom: "Solokart", ville: "Plessé", dep: "44", lat: 47.5248, lon: -1.8393, site: "https://www.solokart.com/calendrier-animations-evenements/", piste: "1 350 m" },
+    rkj:       { nom: "Racing Kart Jade", ville: "Saint-Michel-Chef-Chef", dep: "44", lat: 47.1689, lon: -2.1448, site: "https://rkj.fr/calendrier-des-evenements/", tel: "02 40 82 11 12", piste: "1 000 m" },
+    challans:  { nom: "Karting de Challans", ville: "Challans", dep: "85", lat: 46.8507, lon: -1.8486, site: "https://www.karting-challans.fr/index.php/challenge-trophee/trophee-course-endurance", tel: "02 51 93 33 44", note: "Une seule date 2027 publiée. Les 300 Tours (octobre) et le Téléthon (décembre) ont eu lieu en 2026." },
+    cholet:    { nom: "MK Racing", ville: "Cholet", dep: "49", lat: 47.0578, lon: -0.9789, site: "https://www.kartingcholet.fr/catalogue/evenements/", tel: "06 88 88 98 46", piste: "816 m" },
+    laval:     { nom: "Circuit Beausoleil", ville: "Laval", dep: "53", lat: 48.0363, lon: -0.7429, site: "https://www.karting-laval.fr/courses-ffsa/", tel: "02 43 49 15 95", piste: "1 224 m" },
+    lemans:    { nom: "Karting des 24 Heures", ville: "Le Mans", dep: "72", lat: 47.9394, lon: 0.2121, site: "https://www.lemans-karting.com/karting/open-kart/", tel: "02 43 40 80 01" },
+    alliot:    { nom: "Circuit Philippe Alliot", ville: "Belleville-sur-Vie", dep: "85", lat: 46.7735, lon: -1.4296, site: "https://karting-philippealliot.com/", tel: "02 51 41 05 05", piste: "916 m", attente: "Pas de date 2027 publiée. En 2026 : endurances d'Halloween et de Noël, annoncées sur Facebook." },
+    mecamax:   { nom: "Mecamax", ville: "L'Île-d'Olonne (Les Sables)", dep: "85", lat: 46.5769, lon: -1.7745, site: "https://mecamax.com/evenement/", tel: "02 51 33 11 82", attente: "Pas de date 2027 publiée. En 2026 : course de Noël le 18 décembre." },
+    loheac:    { nom: "Actarus Karting", ville: "Lohéac", dep: "35", lat: 47.867, lon: -1.897, site: "https://www.facebook.com/kartingLoheacActarus", tel: "02 99 34 13 13", piste: "1 250 m", attente: "Pas de date 2027 publiée. En 2026 : Sprint Cup en mai, GP d'Halloween, 5 h de Noël début décembre." }
+  };
+
+  var courses = [];
+  // dates : "MM-JJ", ou tableau. Un élément peut être un objet { d:"MM-JJ", ...surcharges }.
+  function add(circuit, base, dates) {
+    dates.forEach(function (x, i) {
+      var o = typeof x === "string" ? { d: x } : x;
+      var c = Object.assign({ circuit: circuit, public: "adulte", url: CIRCUITS[circuit].site }, base, o);
+      c.date = ANNEE + "-" + c.d;
+      if (c.f) c.fin = ANNEE + "-" + c.f;
+      c.titre = c.titre.replace("{n}", i + 1);
+      if (c.url.indexOf("{date}") >= 0) c.url = c.url.replace("{date}", c.date);
+      delete c.d; delete c.f;
+      courses.push(c);
+    });
+  }
+
+  /* ---------------- LE MANS (tracé : CIK, Prost A, Prost B, Indy) ---------------- */
+  var W = "https://my.weezevent.com/";
+  function lm(base, lignes) {
+    add("lemans", base, lignes.map(function (l) {
+      var p = l.split("|"); // MM-JJ | tracé | heure | slug weezevent
+      var o = { d: p[0], trace: p[1], url: W + p[3] };
+      if (p[2]) o.heure = p[2];
+      return o;
+    }));
+  }
+  [["Kid", "sprint-kid", "jeunes", "", false], ["Junior", "sprint-junior", "jeunes", "", true], ["Senior", "sprint-senior", "adulte", "-1", true]].forEach(function (c) {
+    var L = [
+      "01-24|Indy||" + c[1] + "-dimanche-24-janvier-2027-indy-kart",
+      "03-06|Prost B||" + c[1] + "-samedi-06-mars-2027-prost-b",
+      "04-04|Prost B||" + c[1] + "-dimanche-04-avril-2027-prost-b",
+      "05-23|Indy||" + c[1] + "-dimanche-23-mai-2027-indy-kart",
+      "08-28|Indy||" + c[1] + "-samedi-28-aout-2027-indy-kart",
+      "09-25|Prost B||" + c[1] + "-samedi-25-septembre-2027-prost-b",
+      "10-23|Prost B||" + c[1] + "-samedi-23-octobre-2027-prost-b"];
+    if (c[4]) L.push("07-11|Prost B||" + c[1] + "-dimanche-11-juillet-2027-prost-b" + c[3]);
+    lm({ titre: "Sprint " + c[0], type: "sprint", public: c[2] }, L);
+    lm({ titre: "Super finale Sprint " + c[0], type: "sprint", public: c[2] }, ["11-27|Prost B||super-finale-" + c[1] + "-samedi-27-novembre-2027-prost-b"]);
+  });
+  lm({ titre: "2H Open Kart", type: "endurance", h: 2, kart: "270cc", note: "Le site la classe aussi en « session junior »." }, ["01-17|Prost B|10h|2h-open-kart-270cc-dimanche-17-janvier-2027-1"]);
+  lm({ titre: "3H Open Kart", type: "endurance", h: 3, kart: "270cc" }, ["02-07|Prost B|10h|3h-open-kart-270cc-dimanche-7-fevrier-2027"]);
+  lm({ titre: "3H Open Kart", type: "endurance", h: 3, kart: "390cc" }, [
+    "01-24|CIK|9h30|3h-open-kart-390cc-dimanche-24-janvier-2027",
+    "02-14|Prost A|9h30|3h-open-kart-390cc-dimanche-14-fevrier-2027"]);
+  lm({ titre: "4H Open Kart", type: "endurance", h: 4, kart: "270cc" }, [
+    "11-20|Prost B||4h-open-kart-270cc-samedi-20-novembre-2027",
+    "12-11|Prost B|10h|4h-open-kart-270cc-samedi-11-decembre-2027"]);
+  lm({ titre: "4H Open Kart", type: "endurance", h: 4, kart: "390cc" }, [
+    "06-26|CIK|17h|4h-open-kart-390cc-samedi-26-juin-2027-1",
+    "08-28|CIK|17h|4h-open-kart-390cc-samedi-28-aout-2027",
+    "12-05|CIK|9h30|4h-open-kart-390cc-dimanche-05-decembre-2027"]);
+  lm({ titre: "6H Open Kart", type: "endurance", h: 6, kart: "270cc" }, [
+    "03-14|Prost B|9h|6h-open-kart-270cc-dimanche-14-mars-2027",
+    "04-03|Prost B|9h|6h-open-kart-270cc-samedi-03-avril-2027",
+    "07-17|Prost B|17h|6h-open-kart-270cc-samedi-10-juillet-2027", // le lien dit 10 juillet, la page 17 juillet : c'est le 17
+    "09-04|Prost B|13h30|6h-open-kart-270cc-samedi-04-septembre-2027",
+    "10-24|Prost B|9h|6h-open-kart-270cc-dimanche-24-octobre-2027"]);
+  lm({ titre: "6H Open Kart", type: "endurance", h: 6, kart: "390cc" }, [
+    "03-21|Prost A|9h|6h-open-kart-390cc-dimanche-21-mars-2027",
+    "04-18|Prost A|9h|6h-open-kart-390cc-dimanche-18-avril-2027",
+    "05-01|Prost A|13h30|6h-open-kart-390cc-samedi-1er-mai-2027",
+    "09-19|Prost A|9h|6h-open-kart-390cc-dimanche-19-septembre-2027",
+    "10-10|Prost A|9h|6h-open-kart-390cc-dimanche-10-octobre-2027",
+    "11-07|CIK|9h|6h-open-kart-390cc-dimanche-07-novembre-2027"]);
+  add("lemans", { titre: "24H Open Kart", type: "endurance", h: 24, kart: "270cc" }, [
+    { d: "08-20", f: "08-22", trace: "Prost B", url: W + "24h-open-kart-270cc-21-et-22-aout-2027-prost-b", note: "Course les 21 et 22 août." }]);
+  add("lemans", { titre: "24H Open Kart", type: "endurance", h: 24, kart: "390cc" }, [
+    { d: "05-21", f: "05-23", trace: "Prost A", url: W + "24h-open-kart-390cc-21-au-23-mai-2027-prost-a" },
+    { d: "09-24", f: "09-26", trace: "CIK", url: W + "24h-open-kart-390cc-24-au-26-septembre-2027-cik" }]);
+  lm({ titre: "Sprint Rotax J125", type: "sprint", kart: "Rotax 125" }, [
+    "03-27|Prost A|9h|sprint-rotax-j125-samedi-27-mars-2027-prost",
+    "04-24|Prost A||sprint-rotax-j125-samedi-24-avril-2027-prost-a",
+    "06-25|CIK||sprint-rotax-j125-vendredi-25-juin-2027-cik",
+    "07-18|CIK||sprint-rotax-j125-dimanche-18-juillet-2027-cik",
+    "12-12|CIK||sprint-rotax-j125-dimanche-12-decembre-2027-cik"]);
+  add("lemans", { titre: "Sprint Rotax J125", type: "sprint", kart: "Rotax 125" }, [
+    { d: "10-30", heure: "9h", trace: "À confirmer", verif: true, url: W + "sprint-rotax-j125-samedi-30-octobre-2027-cik", note: "Tracé à vérifier : le calendrier indique Prost, la billetterie CIK." }]);
+  lm({ titre: "Sprint 390", type: "sprint", kart: "390cc" }, [
+    "01-31|Prost A|9h30|sprint-390cc-dimanche-31-janvier-2027-prost",
+    "02-20|Prost A|9h30|sprint-390cc-samedi-20-fevrier-2027-prost",
+    "07-18|CIK||sprint-390cc-dimanche-18-juillet-2027-cik",
+    "08-29|Prost A||sprint-390cc-dimanche-29-aout-2027-prost-a",
+    "11-21|Prost A|9h|sprint-390cc-dimanche-21-novembre-2027-prost-a"]);
+  add("lemans", { titre: "Sprint 390", type: "sprint", kart: "390cc" }, [
+    { d: "12-12", heure: "9h", trace: "À confirmer", verif: true, url: W + "sprint-390cc-dimanche-12-decembre-2027-prost-a", note: "Tracé à vérifier : le calendrier indique CIK, la billetterie Prost A." }]);
+
+  /* ---------------- LAVAL ---------------- */
+  add("laval", { titre: "Course Sprint", type: "sprint", kart: "390cc", heure: "9h30", prix: "75 € / pilote" },
+    ["01-30", "02-27", "03-27", "04-24", "07-17", "08-14", "09-11", "10-09", "11-06", "12-04"]);
+  add("laval", { titre: "Endurance", type: "endurance", kart: "390cc" }, [
+    { d: "03-07", titre: "7 Heures de Beausoleil", h: 7, prix: "680 € / équipe" },
+    { d: "06-26", f: "06-27", titre: "25 Heures de Beausoleil", h: 25, prix: "2 600 € / équipe" },
+    { d: "10-02", titre: "13 Heures de Beausoleil", h: 13, prix: "1 250 € / équipe" },
+    { d: "11-20", titre: "7 Heures de Beausoleil", h: 7, prix: "680 € / équipe" },
+    { d: "12-18", titre: "4 Heures de Noël (semi-nocturne)", h: 4, prix: "450 € / équipe" }]);
+
+  /* ---------------- JOVIKART ---------------- */
+  var J = "https://www.jovikart.com/nos-evenements/";
+  add("jovikart", { titre: "270 Cup, manche {n}", type: "sprint", kart: "270cc", prix: "49 € / pilote", url: J + "270_cup", note: "Dès 12 ans, sans inscription préalable." },
+    ["01-17", "02-21", "03-21", "04-18", "05-16", "06-20", "07-18", "08-15", "09-19", "10-17", "11-21", { d: "12-12", titre: "270 Cup, finale" }]);
+  add("jovikart", { titre: "Jovikart Cup, manche {n}", type: "sprint", kart: "390cc", heure: "9h30", url: J + "jovikart_cup" },
+    ["01-24", "02-28", "03-28", "04-25", "05-23", "06-27", "07-25", "08-22", "09-26", "10-24", "11-28", { d: "12-19", titre: "Jovikart Cup, finale" }]);
+  add("jovikart", { titre: "Trophée Master 35+, manche {n}", type: "sprint" },
+    ["04-11", "06-13", "09-19", { d: "11-21", titre: "Trophée Master 35+, finale" }]);
+  add("jovikart", { titre: "Endurance", type: "endurance", url: J + "endurance" }, [
+    { d: "03-13", titre: "Endurance 6H", h: 6 },
+    { d: "05-19", titre: "Endurance 3H inter-entreprises", h: 3, public: "entreprises" },
+    { d: "06-26", titre: "Endurance 3H", h: 3 },
+    { d: "07-07", titre: "Endurance 2H inter-entreprises", h: 2, public: "entreprises" },
+    { d: "10-06", titre: "Endurance 2H inter-entreprises", h: 2, public: "entreprises" },
+    { d: "10-16", titre: "Endurance 3H nocturne", h: 3 }]);
+
+  /* ---------------- COUPE LOISIRS KART 44 (4 circuits) ---------------- */
+  var CLK = { type: "sprint", kart: "270cc", prix: "259 € les 4 manches", url: "https://rkj.fr/evenement/coupe-loisirs-kart-44-2027/", note: "Championnat sur 4 circuits, dès 13 ans, 36 pilotes maximum." };
+  [["jovikart", "01-31", "9h30"], ["solokart", "02-07", "9h30"], ["citykart", "03-05", "19h"], ["rkj", "04-09", "19h"]].forEach(function (m, i) {
+    add(m[0], Object.assign({ titre: "Coupe Loisirs Kart 44, manche " + (i + 1) }, CLK), [{ d: m[1], heure: m[2] }]);
+  });
+
+  /* ---------------- SOLOKART ---------------- */
+  var S = "https://www.solokart.com/event/";
+  add("solokart", { titre: "Open Cup Kart Vitesse", type: "sprint", kart: "390cc", heure: "9h30", prix: "78 € / pilote", url: S + "challenge-open-cup-kart-vitesse-{date}/" },
+    ["01-24", "02-21", "05-02", "06-13", { d: "07-24", heure: "19h" }, { d: "08-21", heure: "19h" }, { d: "09-18", heure: "18h30" }, "10-30", "11-21", "12-11"]);
+  add("solokart", { titre: "Open Cup Kart Racing", type: "sprint", kart: "Rotax 125", heure: "9h30", prix: "159 € / pilote", url: S + "challenge-open-cup-kart-racing-{date}/" },
+    ["02-14", "03-07", { d: "05-08", heure: "18h30" }, { d: "07-17", heure: "19h" },
+     { d: "08-07", heure: "19h", verif: true, note: "Date à vérifier : le classement SWS annonce des manches Racing les 21/08 et 18/09 à la place." }, "11-07", "12-05"]);
+  add("solokart", { titre: "Endurance", type: "endurance", kart: "390cc" }, [
+    { d: "02-13", titre: "Jubilé Bruno Corbillé, 4H", h: 4, heure: "13h30", prix: "560 € / équipe", url: S + "jubile-bruno-corbille-{date}/", note: "Repas et soirée, don à deux associations.", kart: undefined },
+    { d: "02-27", titre: "Endurance 4H", h: 4, heure: "12h", prix: "480 € / équipe", url: S + "endurance-4h-kart-vitesse-{date}/" },
+    { d: "03-27", titre: "Endurance 6H", h: 6, heure: "9h", prix: "670 € / équipe", url: S + "endurance-6h-kart-vitesse-{date}/" },
+    { d: "05-22", f: "05-23", titre: "Endurance 24H", h: 24, heure: "8h30", prix: "2 850 € / équipe", url: S + "endurance-24h-kart-vitesse-{date}/" },
+    { d: "06-26", titre: "Endurance 6H", h: 6, heure: "9h", prix: "670 € / équipe", url: S + "endurance-6h-kart-vitesse-{date}/" },
+    { d: "08-01", titre: "Endurance 2H Kart Racing", h: 2, kart: "Rotax 125", heure: "9h", prix: "584 € / équipe", url: S + "endurance-2h-rotax-kart-racing-{date}/" },
+    { d: "10-02", titre: "500 Miles (environ 12 h)", h: 12, heure: "8h", prix: "1 380 € / équipe", url: S + "endurance-500-miles-kart-vitesse-{date}/" },
+    { d: "10-14", titre: "Kart Cup Entreprises, 3H", h: 3, public: "entreprises", heure: "18h30", prix: "404 € / équipe", url: S + "endurance-kart-cup-entreprises-{date}/" },
+    { d: "11-13", titre: "Endurance 6H", h: 6, heure: "9h", prix: "670 € / équipe", url: S + "endurance-6h-kart-vitesse-{date}/" },
+    { d: "12-18", titre: "Endurance 4H", h: 4, heure: "12h", prix: "480 € / équipe", verif: true, note: "Durée à vérifier : 4H sur le site de Solokart, 6H sur SWS.", url: S + "endurance-4h-kart-vitesse-{date}/" }]);
+  add("solokart", { titre: "Mission FRKC", type: "sprint" }, [
+    { d: "04-04", url: S + "mission-frkc-solokart-{date}/", note: "Qualificative du French Rental Kart Championship." },
+    { d: "09-25", titre: "Championnat de France Loisir FFSA", verif: true, url: "https://www.ffsakarting.org/calendrier", note: "Au calendrier FFSA. Karts et conditions d'inscription à vérifier." },
+    { d: "02-28", titre: "Victory Lane Team Kart", kart: "270cc", verif: true, url: "https://www.sodiwseries.com/fr-fr/tracks/solokart-80.html", note: "Annoncée sur SWS uniquement, peut-être réservée à une équipe." }]);
+
+  /* ---------------- CHOLET ---------------- */
+  var K = "https://www.kartingcholet.fr/";
+  add("cholet", { titre: "Endurance 2H", type: "endurance", h: 2, kart: "270cc", heure: "10h", prix: "150 € / équipe", url: K + "endurance-en-relais-par-equipe-a-partir-de-14-ans-4119" },
+    ["01-24", "02-20", "03-20", "04-24", "05-22", "06-26", "07-24", "08-21", "09-18", "10-09", "11-20", "12-11"]);
+  add("cholet", { titre: "Sprint adulte", type: "sprint", kart: "270cc", heure: "9h15", prix: "55 € / pilote", url: K + "course-sprint-adulte-a-partir-de-14-ans-3373" },
+    ["02-14", "03-21", "04-18", "05-23", "06-20", "07-18", "08-22", "09-19", "10-10", "11-21"]);
+  add("cholet", { titre: "Sprint Kid et Junior", type: "sprint", public: "jeunes", heure: "10h", prix: "45 à 50 € / pilote", url: K + "sprint-junior-7-a-13-ans-3946" },
+    ["03-07", "05-09", "07-04", "09-12", "11-07"]);
+  add("cholet", { titre: "Course des 100 kg", type: "sprint", prix: "59 € repas inclus", url: K + "course-des-100kg-3973", note: "Pilotes dès 70 kg équipés, lestés jusqu'à 100 kg." }, ["04-04", "09-05"]);
+  add("cholet", { titre: "Initiatives Cup", type: "sprint", prix: "80 € / pilote", url: K + "initiatives-cup-4388", note: "Détection : 2 places à gagner dans le team MK Racing." }, ["02-06"]);
+  add("cholet", { titre: "Family Kart Challenge", type: "sprint", public: "famille", heure: "15h", prix: "59 à 65 € / duo", url: K + "family-kart-challenge-4493", note: "Duo enfant ou ado avec un adulte." }, ["06-13", "10-24"]);
+
+  /* ---------------- RACING KART JADE ---------------- */
+  var R = "https://rkj.fr/evenement/";
+  add("rkj", { titre: "Endurance 2H", type: "endurance", h: 2, kart: "270cc", heure: "9h", url: R + "les-endurances-sws-2027-pointent-le-bout-du-pare-choc/" }, [
+    "02-21", "04-04", { d: "06-05", titre: "Endurance 4H nocturne", h: 4, heure: "18h" }, { d: "09-11", titre: "Endurance 4H nocturne", h: 4, heure: "18h" }, { d: "11-28", heure: "10h" }]);
+  add("rkj", { titre: "Jade Cup, sprint adulte {n}", type: "sprint", kart: "270cc", heure: "10h", url: R + "les-courses-sprint-adulte-sws-integrent-le-championnat-jade-cup/", note: "Inscriptions dès 9h." },
+    ["02-13", "03-14", "05-16", "07-04", "08-22", "10-10"]);
+  add("rkj", { titre: "Sprint Junior", type: "sprint", public: "jeunes", heure: "10h", url: R + "les-courses-juniors-sws-sont-e-retour-au-rkj/" },
+    ["03-21", "04-25", "06-27", "08-29", "10-24", "12-19"]);
+  add("rkj", { titre: "Challenge garages et artisans", type: "sprint", public: "entreprises", verif: true, url: R + "le-calendrier-des-evenements-2027-karting-est-sortie/", note: "Vue sur l'affiche 2027, format non précisé." }, ["03-11"]);
+
+  /* ---------------- CITY KART ---------------- */
+  add("citykart", { titre: "City Kart Race, manche {n}", type: "sprint", kart: "270cc", heure: "9h", prix: "59 € / pilote", note: "Dès 16 ans. Pack 6 manches à 299 €." },
+    ["02-06", "03-20", "05-09", "07-04", "09-12", { d: "11-05", heure: "19h30" }]);
+
+  /* ---------------- PLEIN GAZ KARTING (ANCENIS) ---------------- */
+  add("ancenis", { titre: "Sprint Cup {n}", type: "sprint", kart: "270cc", heure: "9h30", prix: "65 € / pilote" },
+    ["03-14", "04-11", "05-09", { d: "06-13", note: "Race Day, manche interpistes. Endurance 2H l'après-midi." }, "07-04", "09-12", { d: "10-17", note: "Race Day. Endurance 2H l'après-midi." }, "11-14"]);
+  add("ancenis", { titre: "Race Day, endurance 2H", type: "endurance", h: 2, kart: "270cc", heure: "après-midi", note: "Repas offert si inscrit à la journée complète." }, ["06-13", "10-17"]);
+
+  /* ---------------- CHALLANS ---------------- */
+  add("challans", { titre: "Kartiflette, 4H", type: "endurance", h: 4, kart: "270cc", heure: "8h30", prix: "420 € / équipe", note: "Tartiflette comprise, 17 équipes maximum." }, ["01-31"]);
+
+  courses.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : CIRCUITS[a.circuit].km - CIRCUITS[b.circuit].km; });
+  courses.forEach(function (c) {
+    c.id = [c.date, c.circuit, c.titre, c.kart || ""].join("-").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
+  });
+
+  var out = { ANNEE: ANNEE, RELEVE: RELEVE, CIRCUITS: CIRCUITS, COURSES: courses };
+  if (typeof module !== "undefined") module.exports = out; else root.KARTING = out;
+})(this);

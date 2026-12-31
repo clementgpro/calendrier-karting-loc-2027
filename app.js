@@ -1,0 +1,296 @@
+(function () {
+  "use strict";
+  const { CIRCUITS, COURSES, RELEVE } = window.KARTING;
+  const $ = s => document.querySelector(s);
+  const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  const ABR = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+  const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+  const PUBLIC = { adulte: "Adultes", jeunes: "Kid et Junior", entreprises: "Entreprises", famille: "Famille" };
+  const COURT = { lemans: "Le Mans", laval: "Laval", cholet: "Cholet", ancenis: "Ancenis", challans: "Challans" };
+  const midi = iso => new Date(iso + "T12:00:00Z");
+  const num = iso => +iso.slice(8);
+  const mois = iso => +iso.slice(5, 7) - 1;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sansAccent = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const m = new Date();
+  const auj = [m.getFullYear(), String(m.getMonth() + 1).padStart(2, "0"), String(m.getDate()).padStart(2, "0")].join("-");
+  const finDe = c => c.fin || c.date;
+  const nom = k => COURT[k] || CIRCUITS[k].nom;
+  const nombre = s => parseFloat(String(s || "").replace(/\s/g, "").replace(",", ".")) || 0;
+  const minutes = s => { const x = /(\d+)h(\d*)/.exec(s || ""); return x ? x[1] * 60 + +(x[2] || 0) : 0; };
+  const jourDe = c => JOURS[(midi(c.date).getUTCDay() + 6) % 7];
+  const dateTxt = c => !c.fin ? `${num(c.date)} ${ABR[mois(c.date)]}` : mois(c.fin) === mois(c.date)
+    ? `${num(c.date)}-${num(c.fin)} ${ABR[mois(c.date)]}` : `${num(c.date)} ${ABR[mois(c.date)]}-${num(c.fin)} ${ABR[mois(c.fin)]}`;
+  const VIDE = "(vide)";
+
+  // Distance à vol d'oiseau depuis le point de départ
+  const NANTES = { nom: "Nantes", lat: 47.2184, lon: -1.5536 };
+  let depart = NANTES, km = {};
+  function mesurer() {
+    const r = Math.PI / 180;
+    Object.keys(CIRCUITS).forEach(k => {
+      const c = CIRCUITS[k], a = Math.sin((c.lat - depart.lat) * r / 2) ** 2 + Math.cos(c.lat * r) * Math.cos(depart.lat * r) * Math.sin((c.lon - depart.lon) * r / 2) ** 2;
+      km[k] = Math.round(12742 * Math.asin(Math.sqrt(a)));
+    });
+  }
+  mesurer();
+
+  // v : valeur du filtre, t : clé de tri, h : contenu de la cellule, o : ordre des valeurs dans le menu
+  const COLS = [
+    { k: "date", n: "Date", v: c => MOIS[mois(c.date)], t: c => c.date, o: x => MOIS.indexOf(x), h: c => esc(dateTxt(c)), cl: "d" },
+    { k: "jour", n: "Jour", v: jourDe, t: c => JOURS.indexOf(jourDe(c)), o: x => JOURS.indexOf(x), h: c => jourDe(c).slice(0, 3) + "." },
+    { k: "circuit", n: "Circuit", v: c => nom(c.circuit), h: c => { const v = CIRCUITS[c.circuit].ville, n = nom(c.circuit); return `<b>${esc(n)}</b>${v === n ? "" : ` <span class="g">${esc(v)}</span>`}`; }, cl: "ci" },
+    { k: "km", n: "Distance", sansFiltre: true, v: c => km[c.circuit] + " km", t: c => km[c.circuit] + 1, h: c => km[c.circuit] + " km", cl: "n" },
+    { k: "trace", n: "Tracé", v: c => c.trace, h: c => c.trace ? `<span class="p ${c.trace === "À confirmer" ? "confirmer" : c.trace.toLowerCase().replace(" ", "-")}">${esc(c.trace)}</span>` : "" },
+    { k: "course", n: "Course", v: c => c.titre, cl: "co", h: c => `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.titre)}</a>` + (c.verif ? '<span class="averif">à vérifier</span>' : "") },
+    { k: "type", n: "Type", v: c => c.type === "endurance" ? "Endurance" : "Sprint", h: c => `<span class="p ${c.type}">${c.type === "endurance" ? "Endurance" : "Sprint"}</span>` },
+    { k: "duree", n: "Durée", v: c => c.h ? c.h + "H" : "", t: c => c.h || 0, o: nombre, h: c => c.h ? c.h + "H" : "", cl: "n" },
+    { k: "kart", n: "Kart", v: c => c.kart, h: c => esc(c.kart || "") },
+    { k: "heure", n: "Heure", v: c => c.heure, t: c => minutes(c.heure), o: minutes, h: c => esc(c.heure || ""), cl: "n" },
+    { k: "prix", n: "Prix", v: c => c.prix, t: c => nombre(c.prix), o: nombre, h: c => esc(c.prix || "") },
+    { k: "pour", n: "Pour", v: c => PUBLIC[c.public], h: c => PUBLIC[c.public] }
+  ];
+  const col = k => COLS.find(c => c.k === k);
+  const base = COURSES.filter(c => finDe(c) >= auj);
+  const toutes = c => [...new Set(base.map(x => val(c, x)))];
+  const val = (c, x) => c.v(x) || VIDE;
+  const cle = (c, x) => (c.t || (y => sansAccent(c.v(y) || "")))(x);
+
+  // Favoris (le stockage peut être bloqué : le site marche quand même)
+  let favs = new Set();
+  try { favs = new Set(JSON.parse(localStorage.getItem("karting2027-favs") || "[]")); } catch (e) {}
+  const sauver = () => { try { localStorage.setItem("karting2027-favs", JSON.stringify([...favs])); } catch (e) {} };
+
+  // filtres[colonne] = valeurs décochées
+  let filtres = {}, tri = { k: "date", s: 1 }, seulFav = false, visibles = [];
+  // Filtres dans l'adresse, pour partager une vue
+  new URLSearchParams(location.hash.slice(1)).forEach((v, k) => {
+    if (k === "q") $("#q").value = v;
+    else if (k === "km") { $("#dist").value = v; if ($("#dist").selectedIndex < 0) $("#dist").value = ""; }
+    else if (col(k)) filtres[k] = new Set(v[0] === "!" ? v.slice(1).split("|") : toutes(col(k)).filter(x => !v.split("|").includes(x)));
+  });
+
+  const texte = new Map(base.map(c => [c, sansAccent([c.titre, c.note, CIRCUITS[c.circuit].nom, CIRCUITS[c.circuit].ville, c.trace, c.kart, c.type, dateTxt(c), MOIS[mois(c.date)], jourDe(c)].join(" "))]));
+  function passe(sauf) {
+    const mots = sansAccent($("#q").value).split(/\s+/).filter(Boolean);
+    const max = +$("#dist").value;
+    return base.filter(c => (!max || km[c.circuit] <= max) && (!seulFav || favs.has(c.id)) && mots.every(w => texte.get(c).includes(w)) &&
+      COLS.every(x => x.k === sauf || !filtres[x.k] || !filtres[x.k].has(val(x, c))));
+  }
+
+  const ENTONNOIR = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2"/></svg>';
+  function tetes() {
+    $("#tetes").innerHTML = '<th aria-label="Mes courses"></th>' + COLS.map(c => {
+      const s = tri.k === c.k;
+      return `<th aria-sort="${s ? (tri.s > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-col="${c.k}" class="c-${c.k}${filtres[c.k] ? " actif" : ""}" aria-haspopup="dialog" title="Trier ou filtrer">${c.n}${s ? `<i aria-hidden="true">${tri.s > 0 ? "↑" : "↓"}</i>` : ""}${ENTONNOIR}</button></th>`;
+    }).join("") + "<th style=\"padding:0 9px\">Remarque</th>";
+  }
+  function rendre() {
+    const t = col(tri.k);
+    visibles = passe().map((c, i) => [c, cle(t, c), i]).sort((a, b) => {
+      const va = a[1] === "" || a[1] === 0 && t.k !== "jour", vb = b[1] === "" || b[1] === 0 && t.k !== "jour";
+      if (va !== vb) return va ? 1 : -1; // cellules vides à la fin
+      return (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) * tri.s || a[2] - b[2];
+    }).map(x => x[0]);
+    tetes();
+    let av = -1;
+    $("#lignes").innerHTML = visibles.map(c => {
+      const f = favs.has(c.id), neuf = tri.k === "date" && mois(c.date) !== av; av = mois(c.date);
+      return `<tr${neuf ? ' class="mois"' : ""}><td class="e"><button type="button" data-id="${c.id}" aria-pressed="${f}" aria-label="Garder ${esc(c.titre)}, ${dateTxt(c)}">${f ? "★" : "☆"}</button></td>` +
+        COLS.map(x => `<td${x.cl ? ` class="${x.cl}"` : ""}>${x.h(c)}</td>`).join("") +
+        `<td class="note">${esc(c.note || "")}</td>` +
+        `<td class="mob"><a href="${esc(c.url)}" target="_blank" rel="noopener"><span class="md"><b>${esc(dateTxt(c))}</b>${jourDe(c).slice(0, 3)}.</span><span class="mi"><b>${esc(nom(c.circuit))}</b> ${c.trace ? col("trace").h(c) : ""}<span class="g"> ${km[c.circuit]} km</span><br>${esc(c.titre)}<br><span class="g">${[c.kart, c.heure, c.prix, c.public !== "adulte" && PUBLIC[c.public]].filter(Boolean).map(esc).join(" · ")}</span>${c.verif ? `<br><span class="confirmer">À vérifier. ${esc(c.note || "")}</span>` : ""}</span><span class="p ${c.type}">${c.h ? c.h + "H" : "Sprint"}</span></a></td></tr>`;
+    }).join("");
+    // Choix courts : on montre ce qui est gardé, sinon ce qui est retiré
+    const garde = c => toutes(c).filter(v => !filtres[c.k].has(v));
+    const actifs = COLS.filter(c => filtres[c.k]), max = $("#dist").value, q = $("#q").value.trim();
+    $("#compte").textContent = visibles.length === base.length ? `${base.length} courses` : `${visibles.length} sur ${base.length} courses`;
+    $("#actifs").innerHTML = actifs.map(c => {
+      const v = garde(c), s = [...filtres[c.k]];
+      return `<button type="button" data-oter="${c.k}" aria-label="Retirer le filtre ${c.n}">${c.n} : ${esc(!v.length ? "rien" : v.length <= 3 ? v.join(", ") : s.length <= 3 ? "sauf " + s.join(", ") : v.length + " choix")} ×</button>`;
+    }).join("") + (actifs.length || q || max || seulFav ? '<button type="button" class="tout" data-oter="*">Tout effacer</button>' : "");
+    $("#fav").setAttribute("aria-pressed", seulFav);
+    $("#nb-fav").textContent = favs.size;
+    $("#ics").disabled = !visibles.length;
+    $("#vide").hidden = !!visibles.length;
+    $("#vide").textContent = seulFav && !favs.size ? "Clique sur l'étoile d'une course pour la garder ici." : "Aucune course ne correspond à ces filtres.";
+    const p = new URLSearchParams();
+    actifs.forEach(c => { const v = garde(c), s = [...filtres[c.k]]; p.set(c.k, v.length && v.length < s.length ? v.join("|") : "!" + s.join("|")); });
+    if (max) p.set("km", max);
+    const ty = filtres.type, nt = ty && ty.size === 1 ? (ty.has("Sprint") ? "Endurance" : "Sprint") : ty ? null : "";
+    document.querySelectorAll("[data-type]").forEach(b => b.setAttribute("aria-pressed", b.dataset.type === nt));
+    const tp = toutes(col("circuit")).length, np = tp - (filtres.circuit ? filtres.circuit.size : 0);
+    $("#b-pistes").textContent = np === tp ? `Pistes : toutes (${tp})` : `Pistes : ${np} sur ${tp}`;
+    if (q) p.set("q", q);
+    try { history.replaceState(null, "", String(p) ? "#" + p : location.pathname + location.search); } catch (e) {}
+  }
+
+  // Menu de colonne
+  const menu = $("#menu");
+  let ouvert = null, ancre = "";
+  function fermer(focus) {
+    const k = ouvert; ouvert = null; menu.hidden = true;
+    if (focus && k) $(ancre).focus();
+  }
+  function ouvrir(k, sel) {
+    ouvert = k; ancre = sel;
+    const pistes = sel === "#b-pistes";
+    const c = col(k), n = {};
+    passe(k).forEach(x => { const v = val(c, x); n[v] = (n[v] || 0) + 1; });
+    if (k === "circuit") toutes(col(k)).forEach(v => { n[v] = n[v] || 0; });
+    const loin = {}; if (k === "circuit") base.forEach(x => { loin[nom(x.circuit)] = km[x.circuit]; });
+    const vals = Object.keys(n).sort((a, b) => (a === VIDE) - (b === VIDE) || (c.o ? c.o(a) - c.o(b) : 0) || a.localeCompare(b, "fr"));
+    const libs = { date: ["Du plus proche au plus loin", "Du plus loin au plus proche"], jour: ["De lundi à dimanche", "De dimanche à lundi"] }[k] || (c.t ? ["Du plus petit au plus grand", "Du plus grand au plus petit"] : ["Trier de A à Z", "Trier de Z à A"]);
+    if (pistes) vals.sort((a, b) => loin[a] - loin[b]);
+    menu.innerHTML = (pistes ? [] : libs).map((l, i) => `<button type="button" class="tri" data-s="${i ? -1 : 1}" aria-pressed="${tri.k === k && tri.s === (i ? -1 : 1)}">${i ? "↓" : "↑"} ${l}</button>`).join("") +
+      (c.sansFiltre ? "" : '<div class="choix"><button type="button" data-tous="1">Tout cocher</button><button type="button" data-tous="0">Tout décocher</button></div><div class="vals">' +
+      vals.map(v => `<label><input type="checkbox" value="${esc(v)}" ${!filtres[k] || !filtres[k].has(v) ? "checked" : ""}><span>${esc(v)}${k === "circuit" ? ` <small>${loin[v]} km</small>` : ""}</span><small>${n[v]}</small></label>`).join("") + "</div>");
+    menu.hidden = false;
+    const r = $(sel).getBoundingClientRect(), zone = menu.querySelector(".vals");
+    menu.style.left = Math.max(6, Math.min(r.left, innerWidth - 256)) + "px";
+    menu.style.top = r.bottom + 2 + "px";
+    if (zone) zone.style.maxHeight = Math.max(120, innerHeight - r.bottom - 140) + "px";
+    menu.querySelector("button").focus();
+  }
+  $("#tetes").addEventListener("click", e => {
+    const b = e.target.closest("[data-col]");
+    if (b) basculer(b.dataset.col, ".c-" + b.dataset.col);
+  });
+  function basculer(k, sel) { ouvert && ancre === sel ? fermer() : ouvrir(k, sel); }
+  $("#b-pistes").addEventListener("click", () => basculer("circuit", "#b-pistes"));
+  menu.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.s) { tri = { k: ouvert, s: +b.dataset.s }; rendre(); return fermer(true); }
+    if (b.dataset.tous === "1") delete filtres[ouvert]; else filtres[ouvert] = new Set(toutes(col(ouvert)));
+    menu.querySelectorAll("input").forEach(i => { i.checked = b.dataset.tous === "1"; });
+    rendre();
+  });
+  menu.addEventListener("change", e => {
+    const s = filtres[ouvert] || new Set();
+    e.target.checked ? s.delete(e.target.value) : s.add(e.target.value);
+    if (s.size) filtres[ouvert] = s; else delete filtres[ouvert];
+    rendre();
+  });
+  document.addEventListener("mousedown", e => { if (ouvert && !menu.contains(e.target) && !e.target.closest("[data-col]")) fermer(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && ouvert) fermer(true); });
+  $("#f-courses").addEventListener("scroll", () => { if (ouvert) fermer(); });
+  addEventListener("resize", () => { if (ouvert) fermer(); });
+
+  // Barre de filtres
+  $("#filtres").addEventListener("submit", e => e.preventDefault());
+  $(".types").addEventListener("click", e => {
+    const t = e.target.dataset.type;
+    if (t === undefined) return;
+    if (t) filtres.type = new Set([t === "Sprint" ? "Endurance" : "Sprint"]); else delete filtres.type;
+    rendre();
+  });
+  $("#dist").addEventListener("change", rendre);
+  $("#plus").addEventListener("click", () => $("#plus").setAttribute("aria-expanded", document.body.classList.toggle("plus")));
+  const dire = t => { $("#geo").textContent = t; };
+  function partir(p) { demande++; depart = p; $("#ville").value = p.nom; dire(""); mesurer(); rendre(); circuits(); }
+  // Villes : service public geo.api.gouv.fr, seul le nom tapé est envoyé
+  let villes = [], demande = 0, delai;
+  async function chercher(q) {
+    const r = await fetch("https://geo.api.gouv.fr/communes?boost=population&limit=6&fields=nom,centre,codeDepartement&nom=" + encodeURIComponent(q));
+    if (!r.ok) throw new Error(r.status);
+    return (await r.json()).map(v => ({ nom: `${v.nom} (${v.codeDepartement})`, lat: v.centre.coordinates[1], lon: v.centre.coordinates[0] }));
+  }
+  $("#ville").addEventListener("focus", e => e.target.select());
+  $("#ville").addEventListener("input", e => {
+    clearTimeout(delai);
+    const q = e.target.value.trim(), v = villes.find(x => x.nom === q);
+    if (v) return partir(v);
+    if (q.length < 2) return;
+    const n = ++demande;
+    delai = setTimeout(() => chercher(q).then(l => {
+      if (n !== demande) return;
+      villes = l; $("#villes").innerHTML = l.map(x => `<option value="${esc(x.nom)}">`).join("");
+    }).catch(() => {}), 250);
+  });
+  $("#ville").addEventListener("change", e => {
+    const q = e.target.value.trim();
+    if (q === depart.nom) return;
+    if (!q) return partir(NANTES);
+    clearTimeout(delai);
+    const n = ++demande;
+    chercher(q.replace(/ \(\w+\)$/, "")).then(l => {
+      if (n !== demande) return;
+      if (l[0]) partir(l.find(x => x.nom === q) || l[0]); else { dire(`Ville introuvable : ${q}`); $("#ville").value = depart.nom; }
+    }).catch(() => { if (n === demande) { dire("Recherche de ville indisponible pour l'instant."); $("#ville").value = depart.nom; } });
+  });
+  $("#moi").addEventListener("click", () => {
+    if (!navigator.geolocation) return dire("Ton navigateur ne donne pas la position. Tape une ville.");
+    dire("Recherche de ta position…");
+    navigator.geolocation.getCurrentPosition(p => {
+      if (!$("#dist").value) $("#dist").value = "50";
+      partir({ nom: "ma position", lat: p.coords.latitude, lon: p.coords.longitude });
+    }, () => dire("Position refusée ou indisponible. Tape une ville."), { timeout: 10000, maximumAge: 600000 });
+  });
+
+  $("#q").addEventListener("input", rendre);
+  $("#fav").addEventListener("click", () => { seulFav = !seulFav; feuille("courses"); rendre(); });
+  $("#actifs").addEventListener("click", e => {
+    const k = e.target.dataset.oter;
+    if (!k) return;
+    if (k === "*") { filtres = {}; seulFav = false; $("#q").value = ""; $("#dist").value = ""; } else delete filtres[k];
+    rendre();
+  });
+  $("#lignes").addEventListener("click", e => {
+    const b = e.target.closest("[data-id]");
+    if (!b) return;
+    const id = b.dataset.id, f = !favs.has(id);
+    f ? favs.add(id) : favs.delete(id);
+    sauver();
+    if (seulFav) return rendre();
+    b.setAttribute("aria-pressed", f); b.textContent = f ? "★" : "☆";
+    $("#nb-fav").textContent = favs.size;
+  });
+
+  // Export agenda : journées entières, l'heure est dans le titre
+  $("#ics").addEventListener("click", () => {
+    const t = s => String(s).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
+    const plier = l => { // 75 octets max par ligne (RFC 5545)
+      const enc = new TextEncoder(); let out = "", n = 0;
+      for (const ch of l) { const o = enc.encode(ch).length; if (n + o > 73) { out += "\r\n "; n = 1; } out += ch; n += o; }
+      return out;
+    };
+    const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Karting location 2027//FR", "CALSCALE:GREGORIAN"];
+    visibles.forEach(c => {
+      const k = CIRCUITS[c.circuit], fin = midi(finDe(c)); fin.setUTCDate(fin.getUTCDate() + 1);
+      L.push("BEGIN:VEVENT", "UID:" + c.id + "@karting-location-2027", "DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
+        "DTSTART;VALUE=DATE:" + c.date.replace(/-/g, ""), "DTEND;VALUE=DATE:" + fin.toISOString().slice(0, 10).replace(/-/g, ""),
+        "SUMMARY:" + t(`${c.heure ? c.heure + " " : ""}${c.titre} (${nom(c.circuit)}${c.trace ? ", " + c.trace : ""})`),
+        "LOCATION:" + t(k.nom + ", " + k.ville), "DESCRIPTION:" + t([c.kart, c.prix, c.note, c.url].filter(Boolean).join("\n")), "URL:" + c.url, "END:VEVENT");
+    });
+    L.push("END:VCALENDAR");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([L.map(plier).join("\r\n") + "\r\n"], { type: "text/calendar" }));
+    a.download = "karting-2027.ics"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // Onglets et feuille Circuits
+  function feuille(x) {
+    fermer();
+    document.querySelectorAll("[data-feuille]").forEach(b => b.setAttribute("aria-pressed", b.dataset.feuille === x));
+    $("#f-courses").hidden = x !== "courses"; $("#f-circuits").hidden = x !== "circuits";
+    $(".etat").hidden = $("#filtres").hidden = x !== "courses";
+  }
+  $("footer").addEventListener("click", e => { if (e.target.dataset.feuille) feuille(e.target.dataset.feuille); });
+  $("#q").addEventListener("focus", () => feuille("courses"));
+  function circuits() {
+  $("#circuits").innerHTML = Object.keys(CIRCUITS).sort((a, b) => km[a] - km[b]).map(k => {
+    const c = CIRCUITS[k], n = COURSES.filter(x => x.circuit === k).length;
+    return `<tr><td class="n">${km[k]} km</td><td><a href="${esc(c.site)}" target="_blank" rel="noopener">${esc(c.nom)}</a></td><td>${esc(c.ville)} (${c.dep})</td><td class="n">${n ? `<button type="button" data-circuit="${k}">${n}</button>` : "0"}</td><td>${esc(c.tel || "")}</td><td class="n">${esc(c.piste || "")}</td><td class="note">${esc(c.attente || c.note || "")}</td></tr>`;
+  }).join("");
+  }
+  circuits();
+  $("#circuits").addEventListener("click", e => {
+    const k = e.target.dataset.circuit;
+    if (!k) return;
+    filtres = { circuit: new Set(toutes(col("circuit")).filter(v => v !== nom(k))) }; $("#dist").value = ""; seulFav = false; $("#q").value = ""; feuille("courses"); rendre();
+  });
+  $("#releve").textContent = `${num(RELEVE)} ${MOIS[mois(RELEVE)]} ${RELEVE.slice(0, 4)}`;
+  rendre();
+})();

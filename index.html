@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Courses de karting en location 2027</title>
+<meta name="description" content="Les courses 2027 en kart de location dans un tableau à filtrer par distance, piste et type : Le Mans, Laval, JoviKart, Solokart, Cholet, Ancenis, Saint-Michel-Chef-Chef, Sautron, Challans.">
+<meta property="og:title" content="Courses de karting en location 2027">
+<meta property="og:description" content="Endurances et sprints dans un tableau à filtrer, avec les liens d'inscription.">
+<meta property="og:type" content="website">
+<meta name="author" content="Clément Guet">
+<meta name="theme-color" content="#FFD21F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23FFD21F'/%3E%3Ctext x='16' y='24' font-family='Arial' font-weight='900' font-size='22' text-anchor='middle' fill='%2316181A'%3E27%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Familjen+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Karting en location 2027</h1>
+  <p class="par">par <a href="https://clementgpro.github.io/">Clément Guet</a>, pilote de karting</p>
+  <input type="search" id="q" placeholder="Rechercher" aria-label="Rechercher une course">
+  <button type="button" id="fav" aria-pressed="false">★ Mes courses <b id="nb-fav">0</b></button>
+  <button type="button" id="ics"><span class="long">Exporter vers l'</span><span class="ag">agenda</span></button>
+</header>
+<form class="filtres" id="filtres" aria-label="Filtres">
+  <div class="types" role="group" aria-label="Type de course">
+    <button type="button" data-type="" aria-pressed="true">Tout</button><button type="button" data-type="Sprint">Sprint</button><button type="button" data-type="Endurance">Endurance</button>
+  </div>
+  <button type="button" class="select" id="b-pistes" data-col="circuit" aria-haspopup="dialog">Pistes</button>
+  <div class="autour">
+    <label>Rayon <select id="dist"><option value="">illimité</option><option value="10">10 km</option><option value="25">25 km</option><option value="50">50 km</option><option value="75">75 km</option><option value="100">100 km</option><option value="160">160 km</option></select></label>
+    <label>autour de <input id="ville" list="villes" value="Nantes" autocomplete="off" aria-label="Ville de départ"></label><datalist id="villes"></datalist>
+    <button type="button" id="moi">Ma position</button>
+  </div>
+  <button type="button" class="select" id="plus" aria-expanded="false">Tri et autres filtres</button>
+  <span id="geo" role="status"></span>
+</form>
+<div class="etat"><span id="compte" role="status"></span><span id="actifs"></span></div>
+<main>
+  <div class="feuille" id="f-courses" tabindex="0" role="region" aria-label="Tableau des courses">
+    <table><thead><tr id="tetes"></tr></thead><tbody id="lignes"></tbody></table>
+    <p class="vide" id="vide" hidden></p>
+  </div>
+  <div class="feuille" id="f-circuits" tabindex="0" role="region" aria-label="Tableau des circuits" hidden>
+    <table><thead><tr><th id="t-km">Distance</th><th>Circuit</th><th>Ville</th><th>Courses</th><th>Téléphone</th><th>Piste</th><th>Remarque</th></tr></thead><tbody id="circuits"></tbody></table>
+    <p class="infos">Distances à vol d'oiseau. Ta position reste dans ton navigateur. Dates relevées le <span id="releve"></span> sur les sites des circuits, leurs pages Facebook et SWS. Une date peut bouger : vérifie auprès du circuit avant de t'inscrire. Les courses réservées aux licenciés n'y figurent pas. Site indépendant, sans lien avec les circuits.</p>
+  </div>
+</main>
+<footer>
+  <button type="button" data-feuille="courses" aria-pressed="true">Courses</button>
+  <button type="button" data-feuille="circuits" aria-pressed="false">Circuits</button>
+</footer>
+<div id="menu" role="dialog" aria-label="Filtrer la colonne" hidden></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
