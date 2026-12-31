@@ -38,6 +38,19 @@
 
   /* ---------------- LE MANS (tracé : CIK, Prost A, Prost B, Indy) ---------------- */
   var W = "https://my.weezevent.com/";
+  // Tarifs 2027 : règlements du circuit (réservation anticipée, puis plein tarif).
+  function tarif(tot, plein, unite, delai, suite) {
+    return { prix: tot + " à " + plein + " € / " + unite, note: tot + " € " + delai + ", " + plein + " € ensuite." + (suite || "") };
+  }
+  var EQ = "jusqu'à 2 semaines avant", SP = "jusqu'à 1 semaine avant", DEG = " Dégressif dès 2 karts.";
+  var LM = {
+    "2-270": tarif("196", "204", "équipe", EQ, DEG), "3-270": tarif("293", "303", "équipe", EQ, DEG), "3-390": tarif("355", "366", "équipe", EQ, DEG),
+    "4-270": tarif("383", "397", "équipe", EQ, DEG), "4-390": tarif("473", "489", "équipe", EQ, DEG),
+    "6-270": tarif("578", "599", "équipe", EQ, DEG), "6-390": tarif("710", "735", "équipe", EQ, DEG),
+    sprint: tarif("79", "84", "pilote", SP), finale: tarif("89", "95", "pilote", SP),
+    s390: tarif("125", "135", "pilote", SP), rotax: tarif("150", "158", "pilote", SP)
+  };
+  function lmp(cle, base) { var t = Object.assign({}, LM[cle], base); if (base.note) t.note = base.note + " " + LM[cle].note; return t; }
   function lm(base, lignes) {
     add("lemans", base, lignes.map(function (l) {
       var p = l.split("|"); // MM-JJ | tracé | heure | slug weezevent
@@ -56,28 +69,28 @@
       "09-25|Prost B||" + c[1] + "-samedi-25-septembre-2027-prost-b",
       "10-23|Prost B||" + c[1] + "-samedi-23-octobre-2027-prost-b"];
     if (c[4]) L.push("07-11|Prost B||" + c[1] + "-dimanche-11-juillet-2027-prost-b" + c[3]);
-    lm({ titre: "Sprint " + c[0], type: "sprint", public: c[2] }, L);
-    lm({ titre: "Super finale Sprint " + c[0], type: "sprint", public: c[2] }, ["11-27|Prost B||super-finale-" + c[1] + "-samedi-27-novembre-2027-prost-b"]);
+    lm(lmp("sprint", { titre: "Sprint " + c[0], type: "sprint", public: c[2] }), L);
+    lm(lmp("finale", { titre: "Super finale Sprint " + c[0], type: "sprint", public: c[2] }), ["11-27|Prost B||super-finale-" + c[1] + "-samedi-27-novembre-2027-prost-b"]);
   });
-  lm({ titre: "2H Open Kart", type: "endurance", h: 2, kart: "270cc", note: "Le site la classe aussi en « session junior »." }, ["01-17|Prost B|10h|2h-open-kart-270cc-dimanche-17-janvier-2027-1"]);
-  lm({ titre: "3H Open Kart", type: "endurance", h: 3, kart: "270cc" }, ["02-07|Prost B|10h|3h-open-kart-270cc-dimanche-7-fevrier-2027"]);
-  lm({ titre: "3H Open Kart", type: "endurance", h: 3, kart: "390cc" }, [
+  lm(lmp("2-270", { titre: "2H Open Kart", type: "endurance", h: 2, kart: "270cc", note: "Le site la classe aussi en « session junior »." }), ["01-17|Prost B|10h|2h-open-kart-270cc-dimanche-17-janvier-2027-1"]);
+  lm(lmp("3-270", { titre: "3H Open Kart", type: "endurance", h: 3, kart: "270cc" }), ["02-07|Prost B|10h|3h-open-kart-270cc-dimanche-7-fevrier-2027"]);
+  lm(lmp("3-390", { titre: "3H Open Kart", type: "endurance", h: 3, kart: "390cc" }), [
     "01-24|CIK|9h30|3h-open-kart-390cc-dimanche-24-janvier-2027",
     "02-14|Prost A|9h30|3h-open-kart-390cc-dimanche-14-fevrier-2027"]);
-  lm({ titre: "4H Open Kart", type: "endurance", h: 4, kart: "270cc" }, [
+  lm(lmp("4-270", { titre: "4H Open Kart", type: "endurance", h: 4, kart: "270cc" }), [
     "11-20|Prost B||4h-open-kart-270cc-samedi-20-novembre-2027",
     "12-11|Prost B|10h|4h-open-kart-270cc-samedi-11-decembre-2027"]);
-  lm({ titre: "4H Open Kart", type: "endurance", h: 4, kart: "390cc" }, [
+  lm(lmp("4-390", { titre: "4H Open Kart", type: "endurance", h: 4, kart: "390cc" }), [
     "06-26|CIK|17h|4h-open-kart-390cc-samedi-26-juin-2027-1",
     "08-28|CIK|17h|4h-open-kart-390cc-samedi-28-aout-2027",
     "12-05|CIK|9h30|4h-open-kart-390cc-dimanche-05-decembre-2027"]);
-  lm({ titre: "6H Open Kart", type: "endurance", h: 6, kart: "270cc" }, [
+  lm(lmp("6-270", { titre: "6H Open Kart", type: "endurance", h: 6, kart: "270cc" }), [
     "03-14|Prost B|9h|6h-open-kart-270cc-dimanche-14-mars-2027",
     "04-03|Prost B|9h|6h-open-kart-270cc-samedi-03-avril-2027",
     "07-17|Prost B|17h|6h-open-kart-270cc-samedi-10-juillet-2027", // le lien dit 10 juillet, la page 17 juillet : c'est le 17
     "09-04|Prost B|13h30|6h-open-kart-270cc-samedi-04-septembre-2027",
     "10-24|Prost B|9h|6h-open-kart-270cc-dimanche-24-octobre-2027"]);
-  lm({ titre: "6H Open Kart", type: "endurance", h: 6, kart: "390cc" }, [
+  lm(lmp("6-390", { titre: "6H Open Kart", type: "endurance", h: 6, kart: "390cc" }), [
     "03-21|Prost A|9h|6h-open-kart-390cc-dimanche-21-mars-2027",
     "04-18|Prost A|9h|6h-open-kart-390cc-dimanche-18-avril-2027",
     "05-01|Prost A|13h30|6h-open-kart-390cc-samedi-1er-mai-2027",
@@ -85,25 +98,25 @@
     "10-10|Prost A|9h|6h-open-kart-390cc-dimanche-10-octobre-2027",
     "11-07|CIK|9h|6h-open-kart-390cc-dimanche-07-novembre-2027"]);
   add("lemans", { titre: "24H Open Kart", type: "endurance", h: 24, kart: "270cc" }, [
-    { d: "08-20", f: "08-22", trace: "Prost B", url: W + "24h-open-kart-270cc-21-et-22-aout-2027-prost-b", note: "Course les 21 et 22 août." }]);
+    { d: "08-20", f: "08-22", trace: "Prost B", url: W + "24h-open-kart-270cc-21-et-22-aout-2027-prost-b", prix: "2 621 à 2 752 € / équipe", note: "Course les 21 et 22 août. 2 621 € avant le 31 mai, 2 752 € ensuite. Dégressif dès 2 karts." }]);
   add("lemans", { titre: "24H Open Kart", type: "endurance", h: 24, kart: "390cc" }, [
-    { d: "05-21", f: "05-23", trace: "Prost A", url: W + "24h-open-kart-390cc-21-au-23-mai-2027-prost-a" },
-    { d: "09-24", f: "09-26", trace: "CIK", url: W + "24h-open-kart-390cc-24-au-26-septembre-2027-cik" }]);
-  lm({ titre: "Sprint Rotax J125", type: "sprint", kart: "Rotax 125" }, [
+    { d: "05-21", f: "05-23", trace: "Prost A", url: W + "24h-open-kart-390cc-21-au-23-mai-2027-prost-a", prix: "3 480 à 3 654 € / équipe", note: "3 480 € avant le 31 mars, 3 654 € ensuite. Catégorie Sport : 150 € de plus. Dégressif dès 2 karts." },
+    { d: "09-24", f: "09-26", trace: "CIK", url: W + "24h-open-kart-390cc-24-au-26-septembre-2027-cik", prix: "3 699 à 3 884 € / équipe", note: "3 699 € avant le 30 juin, 3 884 € ensuite. Catégorie Sport : 150 € de plus. Dégressif dès 2 karts." }]);
+  lm(lmp("rotax", { titre: "Sprint Rotax J125", type: "sprint", kart: "Rotax 125" }), [
     "03-27|Prost A|9h|sprint-rotax-j125-samedi-27-mars-2027-prost",
     "04-24|Prost A||sprint-rotax-j125-samedi-24-avril-2027-prost-a",
     "06-25|CIK||sprint-rotax-j125-vendredi-25-juin-2027-cik",
     "07-18|CIK||sprint-rotax-j125-dimanche-18-juillet-2027-cik",
     "12-12|CIK||sprint-rotax-j125-dimanche-12-decembre-2027-cik"]);
-  add("lemans", { titre: "Sprint Rotax J125", type: "sprint", kart: "Rotax 125" }, [
+  add("lemans", lmp("rotax", { titre: "Sprint Rotax J125", type: "sprint", kart: "Rotax 125" }), [
     { d: "10-30", heure: "9h", trace: "À confirmer", verif: true, url: W + "sprint-rotax-j125-samedi-30-octobre-2027-cik", note: "Tracé à vérifier : le calendrier indique Prost, la billetterie CIK." }]);
-  lm({ titre: "Sprint 390", type: "sprint", kart: "390cc" }, [
+  lm(lmp("s390", { titre: "Sprint 390", type: "sprint", kart: "390cc" }), [
     "01-31|Prost A|9h30|sprint-390cc-dimanche-31-janvier-2027-prost",
     "02-20|Prost A|9h30|sprint-390cc-samedi-20-fevrier-2027-prost",
     "07-18|CIK||sprint-390cc-dimanche-18-juillet-2027-cik",
     "08-29|Prost A||sprint-390cc-dimanche-29-aout-2027-prost-a",
     "11-21|Prost A|9h|sprint-390cc-dimanche-21-novembre-2027-prost-a"]);
-  add("lemans", { titre: "Sprint 390", type: "sprint", kart: "390cc" }, [
+  add("lemans", lmp("s390", { titre: "Sprint 390", type: "sprint", kart: "390cc" }), [
     { d: "12-12", heure: "9h", trace: "À confirmer", verif: true, url: W + "sprint-390cc-dimanche-12-decembre-2027-prost-a", note: "Tracé à vérifier : le calendrier indique CIK, la billetterie Prost A." }]);
 
   /* ---------------- LAVAL ---------------- */
@@ -117,20 +130,20 @@
     { d: "12-18", titre: "4 Heures de Noël (semi-nocturne)", h: 4, prix: "450 € / équipe" }]);
 
   /* ---------------- JOVIKART ---------------- */
-  var J = "https://www.jovikart.com/nos-evenements/";
+  var J = "https://www.jovikart.com/nos-evenements/", P = "https://www.jovikart.com/produit/";
   add("jovikart", { titre: "270 Cup, manche {n}", type: "sprint", kart: "270cc", prix: "49 € / pilote", url: J + "270_cup", note: "Dès 12 ans, sans inscription préalable." },
     ["01-17", "02-21", "03-21", "04-18", "05-16", "06-20", "07-18", "08-15", "09-19", "10-17", "11-21", { d: "12-12", titre: "270 Cup, finale" }]);
-  add("jovikart", { titre: "Jovikart Cup, manche {n}", type: "sprint", kart: "390cc", heure: "9h30", url: J + "jovikart_cup" },
+  add("jovikart", { titre: "Jovikart Cup, manche {n}", type: "sprint", kart: "390cc", heure: "9h30", prix: "69 € / pilote", url: J + "jovikart_cup" },
     ["01-24", "02-28", "03-28", "04-25", "05-23", "06-27", "07-25", "08-22", "09-26", "10-24", "11-28", { d: "12-19", titre: "Jovikart Cup, finale" }]);
-  add("jovikart", { titre: "Trophée Master 35+, manche {n}", type: "sprint" },
+  add("jovikart", { titre: "Trophée Master 35+, manche {n}", type: "sprint", prix: "279 € les 4 manches", url: P + "trophee-master-35/", note: "Championnat réservé aux 35 ans et plus." },
     ["04-11", "06-13", "09-19", { d: "11-21", titre: "Trophée Master 35+, finale" }]);
-  add("jovikart", { titre: "Endurance", type: "endurance", url: J + "endurance" }, [
-    { d: "03-13", titre: "Endurance 6H", h: 6 },
-    { d: "05-19", titre: "Endurance 3H inter-entreprises", h: 3, public: "entreprises" },
-    { d: "06-26", titre: "Endurance 3H", h: 3 },
-    { d: "07-07", titre: "Endurance 2H inter-entreprises", h: 2, public: "entreprises" },
-    { d: "10-06", titre: "Endurance 2H inter-entreprises", h: 2, public: "entreprises" },
-    { d: "10-16", titre: "Endurance 3H nocturne", h: 3 }]);
+  add("jovikart", { titre: "Endurance", type: "endurance" }, [
+    { d: "03-13", titre: "Endurance 6H", h: 6, prix: "685 € / équipe", url: P + "endurance-de-6h-samedi-13-mars-2027/" },
+    { d: "05-19", titre: "Endurance 3H inter-entreprises", h: 3, public: "entreprises", prix: "440,80 € / équipe", url: P + "endurance-3h-inter-entreprises-2027/" },
+    { d: "06-26", titre: "Endurance 3H", h: 3, prix: "380 € / équipe", url: P + "endurance-de-3h-samedi-26-juin-2027/" },
+    { d: "07-07", titre: "Endurance 2H inter-entreprises", h: 2, public: "entreprises", prix: "282 € / équipe", url: P + "endurance-de-2h-inter-entreprises-2027/" },
+    { d: "10-06", titre: "Endurance 2H inter-entreprises", h: 2, public: "entreprises", prix: "282 € / équipe", url: P + "endurance-de-2h-inter-entreprises-2027/" },
+    { d: "10-16", titre: "Endurance 3H nocturne", h: 3, prix: "380 € / équipe", url: P + "endurance-3h-octobre-2027/" }]);
 
   /* ---------------- COUPE LOISIRS KART 44 (4 circuits) ---------------- */
   var CLK = { type: "sprint", kart: "270cc", prix: "259 € les 4 manches", url: "https://rkj.fr/evenement/coupe-loisirs-kart-44-2027/", note: "Championnat sur 4 circuits, dès 13 ans, 36 pilotes maximum." };
@@ -174,13 +187,28 @@
   add("cholet", { titre: "Family Kart Challenge", type: "sprint", public: "famille", heure: "15h", prix: "59 à 65 € / duo", url: K + "family-kart-challenge-4493", note: "Duo enfant ou ado avec un adulte." }, ["06-13", "10-24"]);
 
   /* ---------------- RACING KART JADE ---------------- */
-  var R = "https://rkj.fr/evenement/";
-  add("rkj", { titre: "Endurance 2H", type: "endurance", h: 2, kart: "270cc", heure: "9h", url: R + "les-endurances-sws-2027-pointent-le-bout-du-pare-choc/" }, [
-    "02-21", "04-04", { d: "06-05", titre: "Endurance 4H nocturne", h: 4, heure: "18h" }, { d: "09-11", titre: "Endurance 4H nocturne", h: 4, heure: "18h" }, { d: "11-28", heure: "10h" }]);
-  add("rkj", { titre: "Jade Cup, sprint adulte {n}", type: "sprint", kart: "270cc", heure: "10h", url: R + "les-courses-sprint-adulte-sws-integrent-le-championnat-jade-cup/", note: "Inscriptions dès 9h." },
-    ["02-13", "03-14", "05-16", "07-04", "08-22", "10-10"]);
-  add("rkj", { titre: "Sprint Junior", type: "sprint", public: "jeunes", heure: "10h", url: R + "les-courses-juniors-sws-sont-e-retour-au-rkj/" },
-    ["03-21", "04-25", "06-27", "08-29", "10-24", "12-19"]);
+  var R = "https://rkj.fr/evenement/", RP = "https://rkj.fr/produit/course-";
+  var RE = RP + "dendurance-", RA = RP + "individuelle-adulte-sur-1000m-le-", RJ = RP + "individuelle-junior-";
+  add("rkj", { titre: "Endurance 2H", type: "endurance", h: 2, kart: "270cc", heure: "9h", prix: "190 € / équipe" }, [
+    { d: "02-21", url: RE + "2h00-le-dimanche-21-fevrier/" },
+    { d: "04-04", url: RE + "2h00-le-dimanche-4-avril-2027-a-09h00/" },
+    { d: "06-05", titre: "Endurance 4H nocturne", h: 4, heure: "18h", prix: "390 € / équipe", url: RE + "4h00-le-samedi-5-juin-2027-a-18h00/" },
+    { d: "09-11", titre: "Endurance 4H nocturne", h: 4, heure: "18h", prix: "390 € / équipe", url: RE + "4h00-le-samedi-11-septembre-2027-a-18h00/" },
+    { d: "11-28", heure: "10h", url: RE + "2h00-le-dimanche-28-novembre-2027-a-09h00/" }]);
+  add("rkj", { titre: "Jade Cup, sprint adulte {n}", type: "sprint", kart: "270cc", heure: "10h", prix: "65 € / pilote", note: "Inscriptions dès 9h." }, [
+    { d: "02-13", url: RA + "dimanche-13-fevrier/" },
+    { d: "03-14", url: RA + "samedi-14-mars-2027-a-9h00/" },
+    { d: "05-16", url: RA + "dimanche-16-mai-2027-a-9h00/" },
+    { d: "07-04", url: RA + "dimanche-4-juillet-2027-a-9h00/" },
+    { d: "08-22", url: RA + "dimanche-22-aout-2027-a-9h00/" },
+    { d: "10-10", url: RA + "dimanche-10-octobre-2027-a-9h00/" }]);
+  add("rkj", { titre: "Sprint Junior", type: "sprint", public: "jeunes", heure: "10h", prix: "47 € / pilote" }, [
+    { d: "03-21", url: RJ + "dimanche-21-mars-2027/" },
+    { d: "04-25", url: RJ + "piste-de-700-metres-dimanche-2-avril-2027-a-10h00/" },
+    { d: "06-27", url: RJ + "piste-de-700-metres-dimanche-27-juin-2027-a-10h00/" },
+    { d: "08-29", url: RJ + "piste-de-700-metres-dimanche-29-aout-2027-a-10h00/" },
+    { d: "10-24", url: RJ + "piste-de-700-metres-dimanche-24-octobre-2027-a-10h00/" },
+    { d: "12-19", url: RJ + "piste-de-700-metres-dimanche-19-decembre-2027-a-10h00/" }]);
   add("rkj", { titre: "Challenge garages et artisans", type: "sprint", public: "entreprises", verif: true, url: R + "le-calendrier-des-evenements-2027-karting-est-sortie/", note: "Vue sur l'affiche 2027, format non précisé." }, ["03-11"]);
 
   /* ---------------- CITY KART ---------------- */
@@ -195,7 +223,7 @@
   /* ---------------- CHALLANS ---------------- */
   add("challans", { titre: "Kartiflette, 4H", type: "endurance", h: 4, kart: "270cc", heure: "8h30", prix: "420 € / équipe", note: "Tartiflette comprise, 17 équipes maximum." }, ["01-31"]);
 
-  courses.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : CIRCUITS[a.circuit].km - CIRCUITS[b.circuit].km; });
+  courses.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.circuit < b.circuit ? -1 : a.circuit > b.circuit ? 1 : 0); });
   courses.forEach(function (c) {
     c.id = [c.date, c.circuit, c.titre, c.kart || ""].join("-").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/-$/, "");
   });

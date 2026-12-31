@@ -47,7 +47,7 @@
     { k: "duree", n: "Durée", v: c => c.h ? c.h + "H" : "", t: c => c.h || 0, o: nombre, h: c => c.h ? c.h + "H" : "", cl: "n" },
     { k: "kart", n: "Kart", v: c => c.kart, h: c => esc(c.kart || "") },
     { k: "heure", n: "Heure", v: c => c.heure, t: c => minutes(c.heure), o: minutes, h: c => esc(c.heure || ""), cl: "n" },
-    { k: "prix", n: "Prix", v: c => c.prix, t: c => nombre(c.prix), o: nombre, h: c => esc(c.prix || "") },
+    { k: "prix", n: "Prix", v: c => c.prix, t: c => nombre(c.prix), o: nombre, h: c => c.prix ? esc(c.prix) : '<span class="g">non annoncé</span>' },
     { k: "pour", n: "Pour", v: c => PUBLIC[c.public], h: c => PUBLIC[c.public] }
   ];
   const col = k => COLS.find(c => c.k === k);
