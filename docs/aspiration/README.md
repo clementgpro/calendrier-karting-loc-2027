@@ -23,6 +23,7 @@ Dernier relevé : 31/12/2026, saison 2027. Une fiche par circuit dans ce dossier
 | [Loudun](loudun.md) | à relever | | affiche + billetterie Apex | facile |
 | [Cap Karting, Mer](cap-karting.md) | à relever | | billetterie Apex | facile |
 | [Challans](challans.md) | 146 | aucune | page Endurance | facile |
+| [Compétition](competition.md) | sans objet | | Ligue BPL + 3MK Events | facile |
 | [Sans date 2027](sans-date.md) | Mecamax 837 | aucune | Facebook surtout | à surveiller |
 
 ## Pièges
@@ -49,7 +50,7 @@ for (const p of pages) {
 
 ## Ce qui est exclu
 
-Courses réservées aux licenciés (championnats de Ligue, Trophée de Bretagne, NSK, endurance FFSA) et stages de pilotage.
+Stages de pilotage et compétitions autres que NSK, RMCIT, RMCF, Championnat de Ligue et Trophée de Bretagne (Championnats et Coupes de France FFSA, IAME, endurance FFSA).
 
 ## Ajouter un circuit
 

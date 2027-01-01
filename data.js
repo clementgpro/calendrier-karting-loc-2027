@@ -1,4 +1,4 @@
-/* Calendrier karting location 2027 : toutes les données du site.
+/* Calendrier karting 2027, location et compétition : toutes les données du site.
    Pour ajouter une course : une ligne dans le bon bloc, puis `node outils/verifier.js`.
    Dates au format MM-JJ (année 2027). Relevé du 31/12/2026. */
 (function (root) {
@@ -21,7 +21,9 @@
     mer:       { nom: "Cap Karting", ville: "Mer", dep: "41", lat: 47.7287, lon: 1.4891, site: "https://www.capkarting.com/evenements", tel: "02 54 81 39 02", piste: "1 500 m" },
     alliot:    { nom: "Circuit Philippe Alliot", ville: "Belleville-sur-Vie", dep: "85", lat: 46.7735, lon: -1.4296, site: "https://karting-philippealliot.com/", tel: "02 51 41 05 05", piste: "916 m", attente: "Pas de date 2027 publiée. En 2026 : endurances d'Halloween et de Noël, annoncées sur Facebook." },
     mecamax:   { nom: "Mecamax", ville: "L'Île-d'Olonne (Les Sables)", dep: "85", lat: 46.5769, lon: -1.7745, site: "https://mecamax.com/evenement/", tel: "02 51 33 11 82", attente: "Pas de date 2027 publiée. En 2026 : course de Noël le 18 décembre." },
-    loheac:    { nom: "Actarus Karting", ville: "Lohéac", dep: "35", lat: 47.867, lon: -1.897, site: "https://www.facebook.com/kartingLoheacActarus", tel: "02 99 34 13 13", piste: "1 250 m", attente: "Pas de date 2027 publiée. En 2026 : Sprint Cup en mai, GP d'Halloween, 5 h de Noël début décembre." }
+    loheac:    { nom: "Actarus Karting", ville: "Lohéac", dep: "35", lat: 47.867, lon: -1.897, site: "https://www.facebook.com/kartingLoheacActarus", tel: "02 99 34 13 13", piste: "1 250 m", note: "Pas de date de location 2027 publiée. En 2026 : Sprint Cup en mai, GP d'Halloween, 5 h de Noël début décembre." },
+    salbris:   { nom: "Sologne Karting", ville: "Salbris", dep: "41", lat: 47.3602, lon: 2.0498, site: "https://ns-karting.3mkevents.com/fr/calendar.html", tel: "02 54 97 28 40", piste: "1 500 m", note: "Compétition seulement : les courses de location n'ont pas été relevées." },
+    angerville: { nom: "Circuit Anthoine Hubert", ville: "Angerville", dep: "91", lat: 48.2904, lon: 2.0057, site: "https://ns-karting.3mkevents.com/fr/calendar.html", note: "Compétition seulement : les courses de location n'ont pas été relevées." }
   };
 
   var courses = [];
@@ -281,6 +283,31 @@
   loudun({ titre: "Endurance 2H30 nocturne", type: "endurance", h: 2.5, prix: "280 € / équipe", verif: true, note: "Heure à vérifier : la billetterie indique 8h pour une course nocturne. Dès 15 ans." }, ["04-17|5004"]);
   loudun({ titre: "Endurance 2H30", type: "endurance", h: 2.5, heure: "8h", prix: "280 € / équipe", note: "Dès 15 ans." }, ["07-25|5005"]);
   loudun({ titre: "Endurance 2H", type: "endurance", h: 2, prix: "230 € / équipe", verif: true, note: "Heure à vérifier : la billetterie indique 18h, l'affiche ne l'annonce pas en nocturne. Dès 15 ans." }, ["11-07|5003"]);
+
+  /* ---------------- COMPÉTITION (licenciés) ---------------- */
+  // serie : valeur du filtre (NSK, Ligue Bretagne, RMCIT, RMCF). d à f : tout le meeting, essais compris.
+  function compet(serie, base, lignes) {
+    lignes.forEach(function (l) {
+      add(l[0], Object.assign({ type: "competition", serie: serie, public: "licencies" }, base), [Object.assign({ d: l[1], f: l[2] }, l[3])]);
+    });
+  }
+  var N = "https://ns-karting.3mkevents.com/fr/calendar/";
+  compet("NSK", {}, [
+    ["salbris", "02-25", "02-28", { titre: "NSK, manche 1", url: N + "nsk-salbris-69.html" }],
+    ["angerville", "04-29", "05-02", { titre: "NSK, manche 2", url: N + "nsk-angerville-70.html" }],
+    ["laval", "05-27", "05-30", { titre: "NSK, manche 3 (finale)", url: N + "nsk-laval-71.html" }]]);
+  compet("RMCIT", { titre: "RMCIT, Rotax Max Challenge International Trophy", kart: "Rotax" }, [
+    ["lemans", "07-12", "07-17", { url: "https://rmcit.3mkevents.com/fr/calendar/rmcit-2027-73.html", note: "Ouverture des inscriptions annoncée le 5 avril." }]]);
+  compet("RMCF", { titre: "RMCF, Rotax Max Challenge France", kart: "Rotax" }, [
+    ["argenton", "09-16", "09-19", { url: "https://rmcf.3mkevents.com/fr/", note: "Date annoncée par 3MK Events, le site du RMCF affiche encore l'édition 2026." }]]);
+  var LB = "https://ligue-karting-bpl.fr/";
+  compet("Ligue Bretagne", { titre: "Championnat de Ligue", url: LB + "le-championnat/calendrier-championnat/" }, [
+    ["laval", "03-13", "03-14", { note: "Avec EFK. Qualificative Championnat de France." }],
+    ["loheac", "03-27", "03-28", { note: "Qualificative Championnat de France et Coupe de France." }],
+    ["solokart", "04-10", "04-11", { note: "Avec EFK. Qualificative Championnat de France." }],
+    ["ancenis", "04-24", "04-25", { note: "Qualificative Coupe de France." }]]);
+  compet("Ligue Bretagne", { titre: "Trophée de Bretagne", url: LB + "trophee-de-bretagne/calendrier/" }, [
+    ["laval", "05-08", "05-09"], ["ancenis", "06-26", "06-27"], ["loheac", "07-10", "07-11"], ["ancenis", "09-04", "09-05"], ["solokart", "10-23", "10-24"]]);
 
   courses.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.circuit < b.circuit ? -1 : a.circuit > b.circuit ? 1 : 0); });
   courses.forEach(function (c) {

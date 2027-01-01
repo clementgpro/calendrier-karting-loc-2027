@@ -11,9 +11,10 @@ for (const c of COURSES) {
   ids.add(c.id);
   if (c.fin && c.fin < c.date) err("fin avant début " + c.id);
   if (!/^https:\/\//.test(c.url) || /[{}]/.test(c.url)) err("lien " + c.id);
-  if (!["sprint", "endurance"].includes(c.type)) err("type " + c.id);
+  if (!["sprint", "endurance", "competition"].includes(c.type)) err("type " + c.id);
+  if ((c.type === "competition") !== ["NSK", "Ligue Bretagne", "RMCIT", "RMCF"].includes(c.serie)) err("série " + c.id);
   if (c.type === "endurance" && !c.h) err("durée manquante " + c.id);
-  if (c.circuit === "lemans" && !c.trace) err("tracé manquant " + c.id);
+  if (c.circuit === "lemans" && c.type !== "competition" && !c.trace) err("tracé manquant " + c.id);
   const jour = J[d.getUTCDay()], m = c.url.match(/-(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)-(\d+)/);
   if (m && (m[1] !== jour || +m[2] !== d.getUTCDate())) console.log(`à vérifier : ${c.date} (${jour}) mais lien ${m[0]}`);
   if (!["samedi", "dimanche"].includes(jour)) console.log(`en semaine : ${c.date} ${jour} ${CIRCUITS[c.circuit].nom}, ${c.titre}`);

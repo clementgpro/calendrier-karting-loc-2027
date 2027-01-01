@@ -1,4 +1,6 @@
-# Karting de location 2027
+# Calendrier karting 2027
+
+Courses de location et de compétition (NSK, Ligue de Bretagne, RMCIT, RMCF).
 
 Site statique, sans installation : ouvrir `index.html`.
 
