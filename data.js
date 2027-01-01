@@ -6,10 +6,11 @@
   var RELEVE = "2026-12-31";
 
   // lat, lon : position de la piste (OpenStreetMap), sert au filtre de distance.
+  var LKN = "https://www.lknormandie.org/"; // Ligue de Normandie : calendrier 2027 en page d'accueil
   var CIRCUITS = {
     jovikart:  { nom: "JoviKart", ville: "Le Bignon", dep: "44", lat: 47.1234, lon: -1.4972, site: "https://www.jovikart.com/event/", tel: "02 40 26 19 19", piste: "900 m" },
     citykart:  { nom: "City Kart", ville: "Sautron", dep: "44", lat: 47.2641, lon: -1.7017, site: "https://www.city-kart.fr/evenements-nantes/city-kart-race/", tel: "02 85 52 20 40", piste: "700 m", note: "Les 4H30 de City Kart sont annoncées pour 2027, sans date pour l'instant." },
-    ancenis:   { nom: "Plein Gaz Karting", ville: "Ancenis", dep: "44", lat: 47.3957, lon: -1.186, site: "https://www.pleingazkarting44.fr/evenements", tel: "02 40 96 29 26", piste: "1 170 m" },
+    ancenis:   { nom: "Plein Gaz Karting", ville: "Ancenis", dep: "44", lat: 47.3957, lon: -1.186, site: "https://www.pleingazkarting44.fr/evenements", tel: "02 40 96 29 26", piste: "1 170 m", note: "Courses clubs Roger Gaillard Trophy : dates 2027 pas encore publiées par l'ASK Ancenis. En 2026 : février et octobre." },
     solokart:  { nom: "Solokart", ville: "Plessé", dep: "44", lat: 47.5248, lon: -1.8393, site: "https://www.solokart.com/calendrier-animations-evenements/", piste: "1 350 m" },
     rkj:       { nom: "Racing Kart Jade", ville: "Saint-Michel-Chef-Chef", dep: "44", lat: 47.1689, lon: -2.1448, site: "https://rkj.fr/calendrier-des-evenements/", tel: "02 40 82 11 12", piste: "1 000 m" },
     challans:  { nom: "Karting de Challans", ville: "Challans", dep: "85", lat: 46.8507, lon: -1.8486, site: "https://www.karting-challans.fr/index.php/challenge-trophee/trophee-course-endurance", tel: "02 51 93 33 44", note: "Une seule date 2027 publiée. Les 300 Tours (octobre) et le Téléthon (décembre) ont eu lieu en 2026." },
@@ -23,8 +24,55 @@
     mecamax:   { nom: "Mecamax", ville: "L'Île-d'Olonne (Les Sables)", dep: "85", lat: 46.5769, lon: -1.7745, site: "https://mecamax.com/evenement/", tel: "02 51 33 11 82", attente: "Pas de date 2027 publiée. En 2026 : course de Noël le 18 décembre." },
     loheac:    { nom: "Actarus Karting", ville: "Lohéac", dep: "35", lat: 47.867, lon: -1.897, site: "https://www.facebook.com/kartingLoheacActarus", tel: "02 99 34 13 13", piste: "1 250 m", note: "Pas de date de location 2027 publiée. En 2026 : Sprint Cup en mai, GP d'Halloween, 5 h de Noël début décembre." },
     salbris:   { nom: "Sologne Karting", ville: "Salbris", dep: "41", lat: 47.3602, lon: 2.0498, site: "https://ns-karting.3mkevents.com/fr/calendar.html", tel: "02 54 97 28 40", piste: "1 500 m", note: "Compétition seulement : les courses de location n'ont pas été relevées." },
-    angerville: { nom: "Circuit Anthoine Hubert", ville: "Angerville", dep: "91", lat: 48.2904, lon: 2.0057, site: "https://ns-karting.3mkevents.com/fr/calendar.html", note: "Compétition seulement : les courses de location n'ont pas été relevées." }
+    angerville: { nom: "Circuit Anthoine Hubert", ville: "Angerville", dep: "91", lat: 48.2904, lon: 2.0057, site: "https://www.askangerville.fr/", note: "Compétition seulement : les courses de location n'ont pas été relevées." },
+    leparc: { nom: "Circuit du Parc", ville: "Le Parc", dep: "50", lat: 48.7643, lon: -1.2846, site: LKN, piste: "900 m", note: "Compétition seulement : les courses de location n'ont pas été relevées." },
+    mortain: { nom: "Circuit du Mortainais", ville: "Le Neufbourg (Mortain)", dep: "50", lat: 48.6682, lon: -0.942, site: LKN, piste: "770 m", note: "Compétition seulement : les courses de location n'ont pas été relevées." },
+    aunay: { nom: "Circuit d'Aunay-les-Bois", ville: "Aunay-les-Bois", dep: "61", lat: 48.5525, lon: 0.2745, site: LKN, note: "Compétition seulement : les courses de location n'ont pas été relevées." },
+    cabourg: { nom: "Circuit de Cabourg", ville: "Cabourg", dep: "14", lat: 49.2767, lon: -0.1372, site: LKN, note: "Compétition seulement : les courses de location n'ont pas été relevées." },
+    lessay: { nom: "Circuit de la Manche", ville: "Lessay", dep: "50", lat: 49.2043, lon: -1.511, site: LKN, piste: "1 005 m", note: "Compétition seulement : les courses de location n'ont pas été relevées." },
+    anneville: { nom: "Circuit Lucien Lebret", ville: "Anneville-Ambourville", dep: "76", lat: 49.448, lon: 0.9055, site: LKN, note: "Compétition seulement : les courses de location n'ont pas été relevées." }
   };
+
+  // Circuits des championnats de ligue : clé | nom | nom court (affiché) | commune | département | lat | lon
+  var MK = "https://media-kart.com/calendriers-2027-organisateurs/"; // calendriers 2027 de toutes les ligues
+  ["kartland|Kartland|Kartland|Moissy-Cramayel|77|48.6108|2.5816",
+   "lahague|Circuit de la Hague|La Hague|La Hague|50|49.6633|-1.8138",
+   "ostricourt|Racing Kart JPR|Ostricourt|Ostricourt|59|50.4684|3.0308",
+   "abbeville|Abbeville Somme Karting|Abbeville|Abbeville|80|50.1357|1.8398",
+   "arvillers|Karting Haute Picardie|Arvillers|Arvillers|80|49.7530|2.6541",
+   "mariembourg|Karting des Fagnes|Mariembourg|Mariembourg|Belgique|50.0934|4.5003",
+   "stamand|Circuit de Saint-Amand|Saint-Amand|Colombiers (Saint-Amand-Montrond)|18|46.6924|2.5436",
+   "stbenoit|Karting 45|Saint-Benoît|Saint-Benoît-sur-Loire|45|47.8208|2.3305",
+   "soucy|Sens Espace Karting|Soucy|Soucy (Sens)|89|48.2629|3.3138",
+   "mirecourt|Circuit de Mirecourt|Mirecourt|Juvaincourt (Mirecourt)|88|48.3188|6.0796",
+   "septfontaine|Circuit de l'Enclos|Septfontaines|Septfontaines|25|46.9604|6.1874",
+   "pusey|Circuit de la Vallée|Pusey|Pusey (Vesoul)|70|47.6569|6.1042",
+   "bouzonville|Circuit urbain de Bouzonville|Bouzonville|Bouzonville|57|49.2970|6.5399",
+   "bugey|Circuit du Bugey|Château-Gaillard|Château-Gaillard|01|45.9888|5.3241",
+   "lyon|Circuit de Lyon|Lyon|Saint-Laurent-de-Mure|69|45.6839|5.0755",
+   "lavilledieu|Karting de Lavilledieu|Lavilledieu|Lavilledieu|07|44.5855|4.4481",
+   "valence|Karting de la Roche-de-Glun|Valence|La Roche-de-Glun|26|44.9859|4.8554",
+   "marcillat|Circuit de Lavaud|Marcillat|Marcillat-en-Combraille|03|46.1727|2.5994",
+   "varennes|Circuit Jean Brun|Varennes|Varennes-sur-Allier|03|46.3222|3.3597",
+   "pers|Circuit du Lissartel|Pers|Le Rouget-Pers|15|44.9062|2.2341",
+   "villars|Circuit de Montravel|Villars|Villars|42|45.4799|4.3446",
+   "bicetre|Circuit de Bicêtre|Bicêtre|Savigneux|42|45.6169|4.0770",
+   "leluc|Circuit du Luc|Le Luc|Le Luc|83|43.3492|6.3392",
+   "brignoles|Karting de Brignoles|Brignoles|Brignoles|83|43.4047|6.0116",
+   "carpentras|Karting de Carpentras|Carpentras|Carpentras|84|44.0376|5.0642",
+   "ganges|Circuit de Ganges|Ganges|Brissac (Ganges)|34|43.9081|3.7004",
+   "ales|Circuit d'Alès|Alès|Saint-Martin-de-Valgalgues (Alès)|30|44.1506|4.0711",
+   "aiguesvives|Circuit d'Aigues-Vives|Aigues-Vives|Aigues-Vives|09|43.0057|1.8807",
+   "belmont|Circuit de Belmont|Belmont-sur-Rance|Belmont-sur-Rance|12|43.8256|2.7454",
+   "muret|Circuit de Muret|Muret|Muret|31|43.4541|1.2802",
+   "layrac|LF Karting|Layrac|Layrac|47|44.1071|0.6532",
+   "teyjat|Circuit du Périgord|Teyjat|Teyjat|24|45.5809|0.5837",
+   "lescar|Circuit Berderry|Lescar|Lescar|64|43.3549|-0.4414",
+   "stgenis|Circuit de Saint-Genis|Saint-Genis|Saint-Genis-de-Saintonge|17|45.4884|-0.5595"
+  ].forEach(function (l) {
+    var p = l.split("|");
+    CIRCUITS[p[0]] = { nom: p[1], court: p[2], ville: p[3], dep: p[4], lat: +p[5], lon: +p[6], site: MK, note: "Compétition seulement : les courses de location n'ont pas été relevées." };
+  });
 
   var courses = [];
   // dates : "MM-JJ", ou tableau. Un élément peut être un objet { d:"MM-JJ", ...surcharges }.
@@ -285,7 +333,7 @@
   loudun({ titre: "Endurance 2H", type: "endurance", h: 2, prix: "230 € / équipe", verif: true, note: "Heure à vérifier : la billetterie indique 18h, l'affiche ne l'annonce pas en nocturne. Dès 15 ans." }, ["11-07|5003"]);
 
   /* ---------------- COMPÉTITION (licenciés) ---------------- */
-  // serie : valeur du filtre (NSK, Ligue Bretagne, RMCIT, RMCF). d à f : tout le meeting, essais compris.
+  // serie : valeur du filtre (NSK, Ligue, RMCIT, RMCF, Club). d à f : tout le meeting, essais compris.
   function compet(serie, base, lignes) {
     lignes.forEach(function (l) {
       add(l[0], Object.assign({ type: "competition", serie: serie, public: "licencies" }, base), [Object.assign({ d: l[1], f: l[2] }, l[3])]);
@@ -301,13 +349,57 @@
   compet("RMCF", { titre: "RMCF, Rotax Max Challenge France", kart: "Rotax" }, [
     ["argenton", "09-16", "09-19", { url: "https://rmcf.3mkevents.com/fr/", note: "Date annoncée par 3MK Events, le site du RMCF affiche encore l'édition 2026." }]]);
   var LB = "https://ligue-karting-bpl.fr/";
-  compet("Ligue Bretagne", { titre: "Championnat de Ligue", url: LB + "le-championnat/calendrier-championnat/" }, [
+  // Ligues : le champ ligue (région) alimente le menu Région.
+  var BPL = "Bretagne et Pays de la Loire";
+  compet("Ligue", { ligue: BPL, titre: "Championnat de Ligue", url: LB + "le-championnat/calendrier-championnat/" }, [
     ["laval", "03-13", "03-14", { note: "Avec EFK. Qualificative Championnat de France." }],
     ["loheac", "03-27", "03-28", { note: "Qualificative Championnat de France et Coupe de France." }],
     ["solokart", "04-10", "04-11", { note: "Avec EFK. Qualificative Championnat de France." }],
     ["ancenis", "04-24", "04-25", { note: "Qualificative Coupe de France." }]]);
-  compet("Ligue Bretagne", { titre: "Trophée de Bretagne", url: LB + "trophee-de-bretagne/calendrier/" }, [
+  compet("Ligue", { ligue: BPL, titre: "Trophée de Bretagne", url: LB + "trophee-de-bretagne/calendrier/" }, [
     ["laval", "05-08", "05-09"], ["ancenis", "06-26", "06-27"], ["loheac", "07-10", "07-11"], ["ancenis", "09-04", "09-05"], ["solokart", "10-23", "10-24"]]);
+  // Autres ligues : circuit | début | fin (vide : un seul jour) | lien ; {n} : numéro de manche
+  function ligue(region, titre, url, lignes) {
+    lignes.forEach(function (l, i) {
+      var x = typeof l === "string" ? {} : l[1], p = (typeof l === "string" ? l : l[0]).split("|");
+      compet("Ligue", { ligue: region, titre: titre.replace("{n}", i + 1), url: p[3] || url }, [[p[0], p[1], p[2] || undefined, x]]);
+    });
+  }
+  var CL = "Championnat de Ligue, manche {n}", IDF = "https://www.ligue-de-karting-idf.fr/", OCC = "https://karting-midipyrenees.fr/course-karting/";
+  ligue("Normandie", CL, LKN, ["lahague|03-20|03-21", "anneville|04-03|04-04", "lahague|04-24|04-25", ["aunay|05-15|05-16", { note: "Qualificative Coupe de France." }]]);
+  ligue("Île-de-France", CL, IDF, ["angerville|03-13|03-14|" + IDF + "les-courses/angerville-journee-01/", "kartland|04-03|04-04|" + IDF + "kartland-journee-02/",
+    "anneville|04-24|04-25|" + IDF + "anneville-journee-03/", "angerville|05-15|05-16|" + IDF + "journee-04-angerville/"]);
+  ligue("Hauts-de-France", CL, MK, ["ostricourt|03-21", "abbeville|04-10|04-11", "anneville|05-08|05-09", "mariembourg|09-18|09-19", "arvillers|10-09|10-10"]);
+  ligue("Centre-Val de Loire", CL, MK, ["stamand|03-06|03-07", "stbenoit|04-03|04-04"]);
+  // Championnat commun aux deux ligues. La manche 5 (12 et 13 juin) n'a pas encore de circuit : à ajouter.
+  var GE = "Grand Est et Bourgogne-Franche-Comté";
+  ligue(GE, CL, MK, ["soucy|03-20|03-21", "mirecourt|04-10|04-11", "septfontaine|04-24|04-25", "pusey|05-22|05-23"]);
+  ligue(GE, "Championnat de Ligue, manche 6", MK, ["septfontaine|09-04|09-05"]);
+  ligue("Rhône-Alpes", CL, MK, ["bugey|03-06|03-07", "lyon|03-20|03-21", "lavilledieu|04-03|04-04", "valence|04-24|04-25"]);
+  ligue("Rhône-Alpes", "Challenge Rhône-Alpes, manche {n}", MK, ["valence|09-19", "bugey|10-24"]);
+  ligue("Auvergne", CL, MK, ["marcillat|03-27|03-28", "varennes|04-10|04-11", "pers|04-24|04-25"]);
+  ligue("Auvergne", "Coupe de la Ligue, manche {n}", MK, ["villars|06-06", "bicetre|10-03"]);
+  ligue("Provence-Alpes-Côte d'Azur", CL, MK, ["leluc|02-06|02-07", "brignoles|03-06|03-07", "carpentras|04-03|04-04", ["ganges|05-15|05-16", { note: "Commune avec le Championnat du Sud." }]]);
+  ligue("Occitanie", "Championnat du Sud, manche {n}", OCC, ["ales|02-13|02-14|" + OCC + "championnat-du-sud-2027-1-5-ales/", "aiguesvives|03-13|03-14|" + OCC + "championnat-du-sud-2027-2-5-aigues-vives/",
+    ["belmont|04-17|04-18|" + OCC + "championnat-du-sud-2027-3-5-belmont-rance/", { verif: true, note: "17 et 18 avril sur la page de la course, 10 et 11 avril sur l'affiche de la ligue." }],
+    ["ganges|05-15|05-16|" + OCC + "championnat-du-sud-2027-4-5-ganges-brissac/", { note: "Commune avec la ligue Provence-Alpes-Côte d'Azur." }], "muret|06-12|06-13|" + OCC + "championnat-du-sud-2027-5-5-muret/"]);
+  ligue("Occitanie", "Challenge Jean-Claude Sanchez, manche {n}", OCC, ["muret|09-05||" + OCC + "challenge-j-c-sanchez-2027-1-3-muret/", "belmont|09-26||" + OCC + "challenge-j-c-sanchez-2027-2-3-belmont/",
+    "aiguesvives|10-23|10-24|" + OCC + "challenge-j-c-sanchez-2027-3-3-aigues-vives/"]);
+  ligue("Nouvelle-Aquitaine Sud", "Atlantic Trophée, manche {n}", MK, ["layrac|03-21",
+    ["teyjat|04-25", { verif: true, note: "25 avril sur l'affiche, 18 avril sur Karting-Sud." }], "lescar|05-23", "stgenis|07-04", "teyjat|09-26", "stgenis|10-31"]);
+  ligue("Nouvelle-Aquitaine Sud", "Atlantic Trophée, finale", MK, ["layrac|11-21"]);
+  compet("Club", {}, [
+    ["bouzonville", "08-21", "08-22", { titre: "Course club de Bouzonville", url: MK, note: "Circuit urbain, organisée par la Ligue Grand Est." }],
+    ["angerville", "03-06", "03-07", { titre: "Trophée Anthoine Hubert", url: "https://www.askangerville.fr/le-circuit/calendriers/competitions-2027.html" }],
+    ["anneville", "03-06", undefined, { titre: "Prix Lucien Lebret", url: LKN, verif: true, note: "Format club à confirmer auprès de la Ligue de Normandie." }],
+    ["loheac", "10-09", "10-10", { titre: "Trophée du Halgouët", url: "https://www.askloheac.org/infos-pratiques/calendrier", note: "Date lue dans l'agenda du circuit. En 2026, ouverte aussi avec un titre de participation à la journée." }]]);
+  compet("Club", { url: LKN, note: "Course le dimanche." }, [
+    ["leparc", "06-05", "06-06", { titre: "Challenge Normand, manche 1" }],
+    ["anneville", "06-19", "06-20", { titre: "Challenge Normand, manche 2", note: "Course le dimanche. Qualificative Coupe de France." }],
+    ["aunay", "09-04", "09-05", { titre: "Challenge Normand, manche 3" }],
+    ["mortain", "09-18", "09-19", { titre: "Challenge Normand, manche 4" }],
+    ["cabourg", "10-02", "10-03", { titre: "Challenge Normand, manche 5" }],
+    ["lessay", "10-16", "10-17", { titre: "Challenge Normand, manche 6" }]]);
 
   courses.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.circuit < b.circuit ? -1 : a.circuit > b.circuit ? 1 : 0); });
   courses.forEach(function (c) {

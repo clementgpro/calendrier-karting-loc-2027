@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calendrier karting 2027 : location et compétition</title>
-<meta name="description" content="Les courses de karting 2027, en location et en compétition (NSK, Ligue de Bretagne, RMCIT, RMCF), à filtrer par distance, piste et type : Le Mans, Laval, JoviKart, Solokart, Cholet, Ancenis, Saint-Michel-Chef-Chef, Sautron, Challans, Argentonnay, Loudun, Mer.">
+<meta name="description" content="Les courses de karting 2027, en location et en compétition (NSK, championnats de ligue, RMCIT, RMCF, courses clubs), à filtrer par distance, piste et type : Le Mans, Laval, JoviKart, Solokart, Cholet, Ancenis, Saint-Michel-Chef-Chef, Sautron, Challans, Argentonnay, Loudun, Mer.">
 <meta property="og:title" content="Calendrier karting 2027 : location et compétition">
-<meta property="og:description" content="Sprints et endurances de location, NSK, Ligue de Bretagne, RMCIT et RMCF dans un tableau à filtrer.">
+<meta property="og:description" content="Sprints et endurances de location, NSK, championnats de ligue, RMCIT, RMCF et courses clubs dans un tableau à filtrer.">
 <meta property="og:type" content="website">
 <meta name="author" content="Clément Guet">
 <meta name="theme-color" content="#FFD21F">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Familjen+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header>
@@ -28,6 +28,7 @@
     <button type="button" data-type="" aria-pressed="true">Tout</button><button type="button" data-type="loc">Location</button><button type="button" data-type="comp">Compétition</button>
   </div>
   <div class="series" id="series" role="group" hidden></div>
+  <label id="b-region" hidden>Région <select id="region"></select></label>
   <button type="button" class="select" id="b-pistes" data-col="circuit" aria-haspopup="dialog">Pistes</button>
   <div class="autour">
     <label>Rayon <select id="dist"><option value="">illimité</option><option value="10">10 km</option><option value="25">25 km</option><option value="50">50 km</option><option value="75">75 km</option><option value="100">100 km</option><option value="250">250 km</option></select></label>
@@ -46,7 +47,7 @@
   <div class="feuille" id="f-circuits" tabindex="0" role="region" aria-label="Tableau des circuits" hidden>
     <p class="demande"><a class="bouton" href="https://docs.google.com/forms/d/e/1FAIpQLScbQ1PTmwB24orK8vORVuTLt339a0MXcaNWJsmRilLODBZpCw/viewform" target="_blank" rel="noopener">+ Demander un circuit</a></p>
     <table><thead><tr><th id="t-km">Distance</th><th>Circuit</th><th>Ville</th><th>Courses</th><th>Téléphone</th><th>Piste</th><th>Remarque</th></tr></thead><tbody id="circuits"></tbody></table>
-    <p class="infos">Distances à vol d'oiseau. Ta position reste dans ton navigateur. Dates relevées le <span id="releve"></span> sur les sites des circuits, leurs pages Facebook et SWS, et le 1er janvier 2027 sur les sites de la Ligue Bretagne Pays de la Loire et de 3MK Events pour la compétition. Une date peut bouger : vérifie auprès du circuit avant de t'inscrire. Les courses de compétition demandent une licence. Leurs dates couvrent tout le meeting, essais compris. Site indépendant, sans lien avec les circuits ni les organisateurs.</p>
+    <p class="infos">Distances à vol d'oiseau. Ta position reste dans ton navigateur. Dates relevées le <span id="releve"></span> sur les sites des circuits, leurs pages Facebook et SWS, et le 1er janvier 2027 sur les sites des ligues, de Media-Kart, des clubs et de 3MK Events pour la compétition. Une date peut bouger : vérifie auprès du circuit avant de t'inscrire. Les courses de compétition demandent une licence. Leurs dates couvrent tout le meeting, essais compris. Site indépendant, sans lien avec les circuits ni les organisateurs.</p>
   </div>
 </main>
 <footer>
@@ -55,7 +56,7 @@
   <button type="button" id="ics">Exporter vers l'agenda</button>
 </footer>
 <div id="menu" role="dialog" aria-label="Filtrer la colonne" hidden></div>
-<script src="data.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

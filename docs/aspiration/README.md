@@ -50,7 +50,7 @@ for (const p of pages) {
 
 ## Ce qui est exclu
 
-Stages de pilotage et compétitions autres que NSK, RMCIT, RMCF, Championnat de Ligue et Trophée de Bretagne (Championnats et Coupes de France FFSA, IAME, endurance FFSA).
+Stages de pilotage et compétitions autres que NSK, RMCIT, RMCF, championnats de ligue et courses clubs (Championnats et Coupes de France FFSA, IAME, endurance FFSA).
 
 ## Ajouter un circuit
 

@@ -7,10 +7,10 @@
   const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
   const PUBLIC = { adulte: "Adultes", jeunes: "Kid et Junior", entreprises: "Entreprises", famille: "Famille", licencies: "Licenciés" };
   // Valeurs du filtre Type, par groupe de boutons
-  const GROUPES = { loc: ["Sprint", "Endurance"], comp: ["NSK", "Ligue Bretagne", "RMCIT", "RMCF"] };
+  const GROUPES = { loc: ["Sprint", "Endurance"], comp: ["NSK", "Ligue", "RMCIT", "RMCF", "Club"] };
   const TYPES = [...GROUPES.loc, ...GROUPES.comp];
   const typeDe = c => c.serie || (c.type === "endurance" ? "Endurance" : "Sprint");
-  const COURT = { lemans: "Le Mans", laval: "Laval", cholet: "Cholet", ancenis: "Ancenis", challans: "Challans", loheac: "Lohéac", salbris: "Salbris", angerville: "Angerville" };
+  const COURT = { lemans: "Le Mans", laval: "Laval", cholet: "Cholet", ancenis: "Ancenis", challans: "Challans", loheac: "Lohéac", salbris: "Salbris", angerville: "Angerville", leparc: "Le Parc", mortain: "Mortain", aunay: "Aunay-les-Bois", cabourg: "Cabourg", lessay: "Lessay", anneville: "Anneville" };
   const midi = iso => new Date(iso + "T12:00:00Z");
   const num = iso => +iso.slice(8);
   const mois = iso => +iso.slice(5, 7) - 1;
@@ -19,7 +19,7 @@
   const m = new Date();
   const auj = [m.getFullYear(), String(m.getMonth() + 1).padStart(2, "0"), String(m.getDate()).padStart(2, "0")].join("-");
   const finDe = c => c.fin || c.date;
-  const nom = k => COURT[k] || CIRCUITS[k].nom;
+  const nom = k => COURT[k] || CIRCUITS[k].court || CIRCUITS[k].nom;
   const duree = h => Math.floor(h) + "H" + (h % 1 ? Math.round(h % 1 * 60) : ""); // 2.5 : 2H30
   const nombre = s => parseFloat(String(s || "").replace(/\s/g, "").replace(",", ".")) || 0;
   const minutes = s => { const x = /(\d+)h(\d*)/.exec(s || ""); return x ? x[1] * 60 + +(x[2] || 0) : 0; };
@@ -49,6 +49,7 @@
     { k: "trace", n: "Tracé", v: c => c.trace, h: c => c.trace ? `<span class="p ${c.trace === "À confirmer" ? "confirmer" : c.trace.toLowerCase().replace(" ", "-")}">${esc(c.trace)}</span>` : "" },
     { k: "course", n: "Course", v: c => c.titre, cl: "co", h: c => `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.titre)}</a>` + (c.verif ? '<span class="averif">à vérifier</span>' : "") },
     { k: "type", n: "Type", v: typeDe, o: x => TYPES.indexOf(x), h: c => `<span class="p ${c.type}">${typeDe(c)}</span>` },
+    { k: "ligue", n: "Région", v: c => c.ligue, o: x => Math.min(...base.filter(c => c.ligue === x).map(c => km[c.circuit])), h: c => esc(c.ligue || "") },
     { k: "duree", n: "Durée", v: c => c.h ? duree(c.h) : "", t: c => c.h || 0, o: s => nombre(s.replace(/H30$/, ".5")), h: c => c.h ? duree(c.h) : "", cl: "n" },
     { k: "kart", n: "Kart", v: c => c.kart, h: c => esc(c.kart || "") },
     { k: "heure", n: "Heure", v: c => c.heure, t: c => minutes(c.heure), o: minutes, h: c => esc(c.heure || ""), cl: "n" },
@@ -57,7 +58,8 @@
   ];
   const col = k => COLS.find(c => c.k === k);
   const base = COURSES.filter(c => finDe(c) >= auj);
-  const toutes = c => [...new Set(base.map(x => val(c, x)))];
+  // Région ne concerne que les courses de ligue : les autres ne sont jamais filtrées dessus
+  const toutes = c => [...new Set(base.map(x => val(c, x)))].filter(v => c.k !== "ligue" || v !== VIDE);
   const val = (c, x) => c.v(x) || VIDE;
   // Tracés de chaque piste (sous-cases du menu Pistes). Un nom de tracé ne doit servir qu'à une seule piste.
   const TRACES = {};
@@ -78,6 +80,10 @@
   function choisirType(t) {
     const voulu = GROUPES[t] || [t];
     if (t) filtres.type = new Set(toutes(col("type")).filter(v => !voulu.includes(v))); else delete filtres.type;
+    if (t !== "Ligue") delete filtres.ligue; // le menu Région n'est visible qu'avec Ligue
+  }
+  function choisirRegion(r) {
+    if (r) filtres.ligue = new Set(toutes(col("ligue")).filter(v => v !== r)); else delete filtres.ligue;
   }
   function typeChoisi() {
     if (!filtres.type) return { groupe: "", seul: "" };
@@ -91,17 +97,21 @@
   new URLSearchParams(location.hash.slice(1)).forEach((v, k) => {
     if (k === "q") $("#q").value = v;
     else if (k === "km") { $("#dist").value = v; if ($("#dist").selectedIndex < 0) $("#dist").value = ""; }
+    else if (k === "type" && v === "Ligue Bretagne") { choisirType("Ligue"); choisirRegion(base.find(c => c.ligue && c.ligue.startsWith("Bretagne")).ligue); } // ancien lien
     else if (k === "type" && /^!(Sprint|Endurance)$/.test(v)) choisirType(v === "!Sprint" ? "Endurance" : "Sprint"); // liens d'avant la compétition
     else if (col(k)) filtres[k] = new Set(v[0] === "!" ? v.slice(1).split("|") : toutes(col(k)).filter(x => !v.split("|").includes(x)));
   });
 
-  const texte = new Map(base.map(c => [c, sansAccent([c.titre, c.note, CIRCUITS[c.circuit].nom, CIRCUITS[c.circuit].ville, c.trace, c.kart, c.type, c.serie ? c.serie + " compétition licenciés" : "location", dateTxt(c), MOIS[mois(c.date)], jourDe(c)].join(" "))]));
+  const texte = new Map(base.map(c => [c, sansAccent([c.titre, c.note, CIRCUITS[c.circuit].nom, CIRCUITS[c.circuit].ville, c.trace, c.kart, c.type, c.ligue, c.serie ? c.serie + " compétition licenciés" + (c.serie === "Club" ? " course club" : "") : "location", dateTxt(c), MOIS[mois(c.date)], jourDe(c)].join(" "))]));
   function passe(sauf) {
     const mots = sansAccent($("#q").value).split(/\s+/).filter(Boolean);
     const max = +$("#dist").value;
     return base.filter(c => (!max || km[c.circuit] <= max) && (!seulFav || favs.has(c.id)) && mots.every(w => texte.get(c).includes(w)) &&
-      COLS.every(x => x.k === sauf || sauf === "circuit" && x.k === "trace" && c.trace || !filtres[x.k] || !filtres[x.k].has(val(x, c))));
+      COLS.every(x => x.k === sauf || sauf === "circuit" && x.k === "trace" && c.trace || x.k === "ligue" && !c.ligue || !filtres[x.k] || !filtres[x.k].has(val(x, c))));
   }
+
+  // Avec un type ou un rayon choisi, le menu Pistes ne garde que les pistes concernées
+  const pistesUtiles = () => filtres.type || $("#dist").value ? [...new Set(passe("circuit").map(c => nom(c.circuit)))] : toutes(col("circuit"));
 
   const ENTONNOIR = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2"/></svg>';
   function tetes() {
@@ -124,14 +134,15 @@
       return `<tr${neuf ? ' class="mois"' : ""}><td class="e"><button type="button" data-id="${c.id}" aria-pressed="${f}" aria-label="Garder ${esc(c.titre)}, ${dateTxt(c)}">${f ? "★" : "☆"}</button></td>` +
         COLS.map(x => `<td${x.cl ? ` class="${x.cl}"` : ""}>${x.h(c)}</td>`).join("") +
         `<td class="note">${esc(c.note || "")}</td>` +
-        `<td class="mob"><a href="${esc(c.url)}" target="_blank" rel="noopener"><span class="md"><b>${esc(dateTxt(c))}</b>${jourDe(c).slice(0, 3)}.</span><span class="mi"><b>${esc(nom(c.circuit))}</b> ${c.trace ? col("trace").h(c) : ""}<span class="g"> ${km[c.circuit]} km</span><br>${esc(c.titre)}<span class="g">${["", c.kart, c.heure, c.prix, !c.serie && c.public !== "adulte" && PUBLIC[c.public]].filter((x, i) => !i || x).map(x => esc(x).replace(/ /g, "\u00a0")).join(" · ")}</span>${c.verif ? `<br><span class="confirmer">À vérifier. ${esc(c.note || "")}</span>` : ""}</span><span class="p ${c.type}">${c.h ? duree(c.h) : typeDe(c).replace(" Bretagne", "")}</span></a></td></tr>`;
+        `<td class="mob"><a href="${esc(c.url)}" target="_blank" rel="noopener"><span class="md"><b>${esc(dateTxt(c))}</b>${jourDe(c).slice(0, 3)}.</span><span class="mi"><b>${esc(nom(c.circuit))}</b> ${c.trace ? col("trace").h(c) : ""}<span class="g"> ${km[c.circuit]} km</span><br>${esc(c.titre)}<span class="g">${["", c.ligue, c.kart, c.heure, c.prix, !c.serie && c.public !== "adulte" && PUBLIC[c.public]].filter((x, i) => !i || x).map(x => esc(x).replace(/ /g, "\u00a0")).join(" · ")}</span>${c.verif ? `<br><span class="confirmer">À vérifier. ${esc(c.note || "")}</span>` : ""}</span><span class="p ${c.type}">${c.h ? duree(c.h) : typeDe(c)}</span></a></td></tr>`;
     }).join("");
     // Choix courts : on montre ce qui est gardé, sinon ce qui est retiré
     const garde = c => toutes(c).filter(v => !filtres[c.k].has(v));
     const actifs = COLS.filter(c => filtres[c.k]), max = $("#dist").value, q = $("#q").value.trim();
     $("#compte").textContent = visibles.length === base.length ? `${base.length} courses` : `${visibles.length} sur ${base.length} courses`;
     const ty = typeChoisi();
-    const puces = actifs.filter(c => c.k !== "type" || ty.groupe === null || ty.seul === null); // sinon le type se lit déjà sur les boutons
+    const regions = ty.seul === "Ligue", gardees = regions && filtres.ligue ? garde(col("ligue")) : [];
+    const puces = actifs.filter(c => c.k === "ligue" ? !regions || gardees.length !== 1 : c.k !== "type" || ty.groupe === null || ty.seul === null); // sinon le type se lit déjà sur les boutons
     $("#actifs").innerHTML = puces.map(c => {
       let v = garde(c); const s = [...filtres[c.k]];
       if (c.k === "trace" && v.includes(VIDE)) { // les pistes sans tracé restent affichées
@@ -142,7 +153,7 @@
     }).join("") + (max ? `<button type="button" data-oter="km" aria-label="Retirer le rayon">${max} km autour de ${esc(depart.nom)} ×</button>` : "") + (actifs.length || q || max || seulFav ? '<button type="button" class="tout" data-oter="*">Tout effacer</button>' : "");
     $("#nb").textContent = visibles.length;
     $(".etat").classList.toggle("neutre", !(puces.length || max || q || seulFav));
-    nbFiltres = actifs.filter(c => c.k !== "type").length + (max ? 1 : 0);
+    nbFiltres = actifs.filter(c => c.k !== "type" && !(c.k === "ligue" && regions)).length + (max ? 1 : 0);
     libPlus();
     $("#fav").setAttribute("aria-pressed", seulFav);
     $("#nb-fav").textContent = favs.size;
@@ -161,7 +172,13 @@
       series.innerHTML = presentes.map(x => `<button type="button" data-serie="${esc(x)}">${esc(x)}</button>`).join("");
     }
     series.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", !filtres.type.has(b.dataset.serie) && ty.seul !== ""));
-    const tp = toutes(col("circuit")).length, np = tp - (filtres.circuit ? filtres.circuit.size : 0);
+    $("#b-region").hidden = !regions;
+    if (regions) { // les plus proches d'abord ; « plusieurs » si le choix vient du tableau
+      const l = toutes(col("ligue")).sort((a, b) => col("ligue").o(a) - col("ligue").o(b));
+      $("#region").innerHTML = `<option value="">toutes (${l.length})</option>` + (filtres.ligue && gardees.length !== 1 ? `<option value="*">${gardees.length || "aucune"}${gardees.length ? " régions" : ""}</option>` : "") + l.map(x => `<option>${esc(x)}</option>`).join("");
+      $("#region").value = !filtres.ligue ? "" : gardees.length === 1 ? gardees[0] : "*";
+    }
+    const lp = pistesUtiles(), tp = lp.length, np = lp.filter(x => !filtres.circuit || !filtres.circuit.has(x)).length;
     $("#b-pistes").textContent = np === tp && !filtres.trace ? `Pistes : toutes (${tp})` : `Pistes : ${np} sur ${tp}`;
     if (q) p.set("q", q);
     try { history.replaceState(null, "", String(p) ? "#" + p : location.pathname + location.search); } catch (e) {}
@@ -210,7 +227,8 @@
     const pistes = sel === "#b-pistes";
     const c = col(k), n = {};
     passe(k).forEach(x => { const v = val(c, x); n[v] = (n[v] || 0) + 1; });
-    if (k === "circuit") toutes(col(k)).forEach(v => { n[v] = n[v] || 0; });
+    if (k === "circuit") pistesUtiles().forEach(v => { n[v] = n[v] || 0; });
+    if (k === "ligue") delete n[VIDE];
     const loin = {}; if (k === "circuit") base.forEach(x => { loin[nom(x.circuit)] = km[x.circuit]; });
     const vals = Object.keys(n).sort((a, b) => (a === VIDE) - (b === VIDE) || (c.o ? c.o(a) - c.o(b) : 0) || a.localeCompare(b, "fr"));
     const libs = { date: ["Du plus proche au plus loin", "Du plus loin au plus proche"], jour: ["De lundi à dimanche", "De dimanche à lundi"] }[k] || (c.t ? ["Du plus petit au plus grand", "Du plus grand au plus petit"] : ["Trier de A à Z", "Trier de Z à A"]);
@@ -266,6 +284,7 @@
     choisirType(ty.seul === s ? ty.groupe : s);
     rendre();
   });
+  $("#region").addEventListener("change", e => { if (e.target.value !== "*") choisirRegion(e.target.value); rendre(); });
   $("#dist").addEventListener("change", rendre);
   $("#plus").addEventListener("click", () => { $("#plus").setAttribute("aria-expanded", document.body.classList.toggle("plus")); libPlus(); });
   const dire = t => { $("#geo").textContent = t; };
@@ -342,7 +361,7 @@
       L.push("BEGIN:VEVENT", "UID:" + c.id + "@karting-location-2027", "DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
         "DTSTART;VALUE=DATE:" + c.date.replace(/-/g, ""), "DTEND;VALUE=DATE:" + fin.toISOString().slice(0, 10).replace(/-/g, ""),
         "SUMMARY:" + t(`${c.heure ? c.heure + " " : ""}${c.titre} (${nom(c.circuit)}${c.trace ? ", " + c.trace : ""})`),
-        "LOCATION:" + t(k.nom + ", " + k.ville), "DESCRIPTION:" + t([c.kart, c.prix, c.note, c.url].filter(Boolean).join("\n")), "URL:" + c.url, "END:VEVENT");
+        "LOCATION:" + t(k.nom + ", " + k.ville), "DESCRIPTION:" + t([c.ligue, c.kart, c.prix, c.note, c.url].filter(Boolean).join("\n")), "URL:" + c.url, "END:VEVENT");
     });
     L.push("END:VCALENDAR");
     const a = document.createElement("a");

@@ -114,7 +114,8 @@ footer button[aria-pressed=true]{background:#fff;font-weight:700;box-shadow:inse
   #compte{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .filtres button,.filtres select,.filtres input{height:36px}
   .types{flex:1}.types button{flex:1 1 auto;padding:0 8px}
-  .series{order:1;flex:1 1 100%}.filtres .series button{flex:1 1 auto;padding:0 8px;border-radius:18px}
+  .series{order:1;flex:1 1 100%;flex-wrap:wrap}.filtres .series button{flex:1 1 auto;padding:0 8px;border-radius:18px}
+  #b-region:not([hidden]){order:1;flex:1 1 100%;min-width:0;display:flex;align-items:center;gap:7px}#b-region select{flex:1 1 0;width:0;min-width:0;max-width:none}
   .autour{order:1;flex:1 1 100%;flex-wrap:nowrap}
   .autour label{display:flex;align-items:center;gap:5px;white-space:nowrap}
   .autour label:nth-of-type(2){flex:1;min-width:0}

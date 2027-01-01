@@ -1,6 +1,6 @@
 # Calendrier karting 2027
 
-Courses de location et de compétition (NSK, Ligue de Bretagne, RMCIT, RMCF).
+Courses de location et de compétition (NSK, championnats de ligue, RMCIT, RMCF, courses clubs).
 
 Site statique, sans installation : ouvrir `index.html`.
 

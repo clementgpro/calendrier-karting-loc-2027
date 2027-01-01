@@ -12,7 +12,8 @@ for (const c of COURSES) {
   if (c.fin && c.fin < c.date) err("fin avant début " + c.id);
   if (!/^https:\/\//.test(c.url) || /[{}]/.test(c.url)) err("lien " + c.id);
   if (!["sprint", "endurance", "competition"].includes(c.type)) err("type " + c.id);
-  if ((c.type === "competition") !== ["NSK", "Ligue Bretagne", "RMCIT", "RMCF"].includes(c.serie)) err("série " + c.id);
+  if ((c.type === "competition") !== ["NSK", "Ligue", "RMCIT", "RMCF", "Club"].includes(c.serie)) err("série " + c.id);
+  if ((c.serie === "Ligue") !== !!c.ligue) err("région " + c.id);
   if (c.type === "endurance" && !c.h) err("durée manquante " + c.id);
   if (c.circuit === "lemans" && c.type !== "competition" && !c.trace) err("tracé manquant " + c.id);
   const jour = J[d.getUTCDay()], m = c.url.match(/-(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)-(\d+)/);
