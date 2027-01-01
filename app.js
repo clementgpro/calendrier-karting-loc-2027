@@ -16,6 +16,7 @@
   const auj = [m.getFullYear(), String(m.getMonth() + 1).padStart(2, "0"), String(m.getDate()).padStart(2, "0")].join("-");
   const finDe = c => c.fin || c.date;
   const nom = k => COURT[k] || CIRCUITS[k].nom;
+  const duree = h => Math.floor(h) + "H" + (h % 1 ? Math.round(h % 1 * 60) : ""); // 2.5 : 2H30
   const nombre = s => parseFloat(String(s || "").replace(/\s/g, "").replace(",", ".")) || 0;
   const minutes = s => { const x = /(\d+)h(\d*)/.exec(s || ""); return x ? x[1] * 60 + +(x[2] || 0) : 0; };
   const jourDe = c => JOURS[(midi(c.date).getUTCDay() + 6) % 7];
@@ -44,7 +45,7 @@
     { k: "trace", n: "Tracé", v: c => c.trace, h: c => c.trace ? `<span class="p ${c.trace === "À confirmer" ? "confirmer" : c.trace.toLowerCase().replace(" ", "-")}">${esc(c.trace)}</span>` : "" },
     { k: "course", n: "Course", v: c => c.titre, cl: "co", h: c => `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.titre)}</a>` + (c.verif ? '<span class="averif">à vérifier</span>' : "") },
     { k: "type", n: "Type", v: c => c.type === "endurance" ? "Endurance" : "Sprint", h: c => `<span class="p ${c.type}">${c.type === "endurance" ? "Endurance" : "Sprint"}</span>` },
-    { k: "duree", n: "Durée", v: c => c.h ? c.h + "H" : "", t: c => c.h || 0, o: nombre, h: c => c.h ? c.h + "H" : "", cl: "n" },
+    { k: "duree", n: "Durée", v: c => c.h ? duree(c.h) : "", t: c => c.h || 0, o: s => nombre(s.replace(/H30$/, ".5")), h: c => c.h ? duree(c.h) : "", cl: "n" },
     { k: "kart", n: "Kart", v: c => c.kart, h: c => esc(c.kart || "") },
     { k: "heure", n: "Heure", v: c => c.heure, t: c => minutes(c.heure), o: minutes, h: c => esc(c.heure || ""), cl: "n" },
     { k: "prix", n: "Prix", v: c => c.prix, t: c => nombre(c.prix), o: nombre, h: c => c.prix ? esc(c.prix) : '<span class="g">non annoncé</span>' },
@@ -54,6 +55,10 @@
   const base = COURSES.filter(c => finDe(c) >= auj);
   const toutes = c => [...new Set(base.map(x => val(c, x)))];
   const val = (c, x) => c.v(x) || VIDE;
+  // Tracés de chaque piste (sous-cases du menu Pistes). Un nom de tracé ne doit servir qu'à une seule piste.
+  const TRACES = {};
+  base.forEach(c => { if (c.trace) (TRACES[nom(c.circuit)] = TRACES[nom(c.circuit)] || new Set()).add(c.trace); });
+  Object.keys(TRACES).forEach(p => { TRACES[p] = [...TRACES[p]].sort((a, b) => (a === "À confirmer") - (b === "À confirmer") || a.localeCompare(b, "fr")); });
   const cle = (c, x) => (c.t || (y => sansAccent(c.v(y) || "")))(x);
 
   // Favoris (le stockage peut être bloqué : le site marche quand même)
@@ -77,7 +82,7 @@
     const mots = sansAccent($("#q").value).split(/\s+/).filter(Boolean);
     const max = +$("#dist").value;
     return base.filter(c => (!max || km[c.circuit] <= max) && (!seulFav || favs.has(c.id)) && mots.every(w => texte.get(c).includes(w)) &&
-      COLS.every(x => x.k === sauf || !filtres[x.k] || !filtres[x.k].has(val(x, c))));
+      COLS.every(x => x.k === sauf || sauf === "circuit" && x.k === "trace" && c.trace || !filtres[x.k] || !filtres[x.k].has(val(x, c))));
   }
 
   const ENTONNOIR = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h12M4.5 8h7M7 12h2"/></svg>';
@@ -101,7 +106,7 @@
       return `<tr${neuf ? ' class="mois"' : ""}><td class="e"><button type="button" data-id="${c.id}" aria-pressed="${f}" aria-label="Garder ${esc(c.titre)}, ${dateTxt(c)}">${f ? "★" : "☆"}</button></td>` +
         COLS.map(x => `<td${x.cl ? ` class="${x.cl}"` : ""}>${x.h(c)}</td>`).join("") +
         `<td class="note">${esc(c.note || "")}</td>` +
-        `<td class="mob"><a href="${esc(c.url)}" target="_blank" rel="noopener"><span class="md"><b>${esc(dateTxt(c))}</b>${jourDe(c).slice(0, 3)}.</span><span class="mi"><b>${esc(nom(c.circuit))}</b> ${c.trace ? col("trace").h(c) : ""}<span class="g"> ${km[c.circuit]} km</span><br>${esc(c.titre)}<span class="g">${["", c.kart, c.heure, c.prix, c.public !== "adulte" && PUBLIC[c.public]].filter((x, i) => !i || x).map(x => esc(x).replace(/ /g, "\u00a0")).join(" · ")}</span>${c.verif ? `<br><span class="confirmer">À vérifier. ${esc(c.note || "")}</span>` : ""}</span><span class="p ${c.type}">${c.h ? c.h + "H" : "Sprint"}</span></a></td></tr>`;
+        `<td class="mob"><a href="${esc(c.url)}" target="_blank" rel="noopener"><span class="md"><b>${esc(dateTxt(c))}</b>${jourDe(c).slice(0, 3)}.</span><span class="mi"><b>${esc(nom(c.circuit))}</b> ${c.trace ? col("trace").h(c) : ""}<span class="g"> ${km[c.circuit]} km</span><br>${esc(c.titre)}<span class="g">${["", c.kart, c.heure, c.prix, c.public !== "adulte" && PUBLIC[c.public]].filter((x, i) => !i || x).map(x => esc(x).replace(/ /g, "\u00a0")).join(" · ")}</span>${c.verif ? `<br><span class="confirmer">À vérifier. ${esc(c.note || "")}</span>` : ""}</span><span class="p ${c.type}">${c.h ? duree(c.h) : "Sprint"}</span></a></td></tr>`;
     }).join("");
     // Choix courts : on montre ce qui est gardé, sinon ce qui est retiré
     const garde = c => toutes(c).filter(v => !filtres[c.k].has(v));
@@ -109,7 +114,11 @@
     $("#compte").textContent = visibles.length === base.length ? `${base.length} courses` : `${visibles.length} sur ${base.length} courses`;
     const puces = actifs.filter(c => c.k !== "type" || filtres.type.size !== 1); // le type se lit déjà sur les boutons
     $("#actifs").innerHTML = puces.map(c => {
-      const v = garde(c), s = [...filtres[c.k]];
+      let v = garde(c); const s = [...filtres[c.k]];
+      if (c.k === "trace" && v.includes(VIDE)) { // les pistes sans tracé restent affichées
+        v = v.filter(x => x !== VIDE);
+        return `<button type="button" data-oter="trace" aria-label="Retirer le filtre Tracé">${esc(Object.keys(TRACES).join(", "))} : ${esc(!v.length ? "aucun tracé" : v.length < s.length ? v.join(", ") : "sauf " + s.join(", "))} ×</button>`;
+      }
       return `<button type="button" data-oter="${c.k}" aria-label="Retirer le filtre ${c.n}">${c.n} : ${esc(!v.length ? "rien" : v.length <= 3 ? v.join(", ") : s.length <= 3 ? "sauf " + s.join(", ") : v.length + " choix")} ×</button>`;
     }).join("") + (max ? `<button type="button" data-oter="km" aria-label="Retirer le rayon">${max} km autour de ${esc(depart.nom)} ×</button>` : "") + (actifs.length || q || max || seulFav ? '<button type="button" class="tout" data-oter="*">Tout effacer</button>' : "");
     $("#nb").textContent = visibles.length;
@@ -127,7 +136,7 @@
     const ty = filtres.type, nt = ty && ty.size === 1 ? (ty.has("Sprint") ? "Endurance" : "Sprint") : ty ? null : "";
     document.querySelectorAll("[data-type]").forEach(b => b.setAttribute("aria-pressed", b.dataset.type === nt));
     const tp = toutes(col("circuit")).length, np = tp - (filtres.circuit ? filtres.circuit.size : 0);
-    $("#b-pistes").textContent = np === tp ? `Pistes : toutes (${tp})` : `Pistes : ${np} sur ${tp}`;
+    $("#b-pistes").textContent = np === tp && !filtres.trace ? `Pistes : toutes (${tp})` : `Pistes : ${np} sur ${tp}`;
     if (q) p.set("q", q);
     try { history.replaceState(null, "", String(p) ? "#" + p : location.pathname + location.search); } catch (e) {}
   }
@@ -138,6 +147,37 @@
   function fermer(focus) {
     const k = ouvert; ouvert = null; menu.hidden = true;
     if (focus && k) $(ancre).focus();
+  }
+  function sousCases(p) {
+    const l = passe("circuit").filter(x => nom(x.circuit) === p);
+    return `<div class="sous" role="group" aria-label="Tracés ${esc(p)}">` + TRACES[p].map(t =>
+      `<label><input type="checkbox" value="${esc(t)}" data-piste="${esc(p)}"><span>${esc(t)}</span><small>${l.filter(x => x.trace === t).length}</small></label>`).join("") + "</div>";
+  }
+  const exclure = (k, v, oui) => {
+    const s = filtres[k] || new Set();
+    oui ? s.add(v) : s.delete(v);
+    if (s.size) filtres[k] = s; else delete filtres[k];
+  };
+  const exclu = (k, v) => !!filtres[k] && filtres[k].has(v);
+  // Menu Pistes : met les cases en accord avec les filtres (case partielle si un tracé manque)
+  function cocher() {
+    menu.querySelectorAll("input").forEach(i => {
+      const p = i.dataset.piste;
+      if (p) { i.checked = !exclu("circuit", p) && !exclu("trace", i.value); return; }
+      const t = TRACES[i.value] || [], ote = t.filter(x => exclu("trace", x)).length, vu = !exclu("circuit", i.value);
+      i.checked = vu && !ote;
+      i.indeterminate = vu && ote > 0 && ote < t.length;
+    });
+  }
+  function choisirPiste(i) {
+    const p = i.dataset.piste;
+    if (!p) { exclure("circuit", i.value, !i.checked); (TRACES[i.value] || []).forEach(t => exclure("trace", t, false)); }
+    else {
+      if (exclu("circuit", p)) { exclure("circuit", p, false); TRACES[p].forEach(t => exclure("trace", t, true)); } // piste décochée : on ne reprend que ce tracé
+      exclure("trace", i.value, !i.checked);
+      if (TRACES[p].every(t => exclu("trace", t))) { exclure("circuit", p, true); TRACES[p].forEach(t => exclure("trace", t, false)); }
+    }
+    cocher();
   }
   function ouvrir(k, sel) {
     ouvert = k; ancre = sel;
@@ -151,7 +191,8 @@
     if (pistes) vals.sort((a, b) => loin[a] - loin[b]);
     menu.innerHTML = (pistes ? [] : libs).map((l, i) => `<button type="button" class="tri" data-s="${i ? -1 : 1}" aria-pressed="${tri.k === k && tri.s === (i ? -1 : 1)}">${i ? "↓" : "↑"} ${l}</button>`).join("") +
       (c.sansFiltre ? "" : '<div class="choix"><button type="button" data-tous="1">Tout cocher</button><button type="button" data-tous="0">Tout décocher</button></div><div class="vals">' +
-      vals.map(v => `<label><input type="checkbox" value="${esc(v)}" ${!filtres[k] || !filtres[k].has(v) ? "checked" : ""}><span>${esc(v)}${k === "circuit" ? ` <small>${loin[v]} km</small>` : ""}</span><small>${n[v]}</small></label>`).join("") + "</div>");
+      vals.map(v => `<label><input type="checkbox" value="${esc(v)}" ${!filtres[k] || !filtres[k].has(v) ? "checked" : ""}><span>${esc(v)}${k === "circuit" ? ` <small>${loin[v]} km</small>` : ""}</span><small>${n[v]}</small></label>${k === "circuit" && TRACES[v] ? sousCases(v) : ""}`).join("") + "</div>");
+    if (k === "circuit") cocher();
     menu.hidden = false;
     const r = $(sel).getBoundingClientRect(), zone = menu.querySelector(".vals");
     menu.style.left = Math.max(6, Math.min(r.left, innerWidth - 256)) + "px";
@@ -170,13 +211,12 @@
     if (!b) return;
     if (b.dataset.s) { tri = { k: ouvert, s: +b.dataset.s }; rendre(); return fermer(true); }
     if (b.dataset.tous === "1") delete filtres[ouvert]; else filtres[ouvert] = new Set(toutes(col(ouvert)));
-    menu.querySelectorAll("input").forEach(i => { i.checked = b.dataset.tous === "1"; });
+    if (ouvert === "circuit") { Object.values(TRACES).forEach(l => l.forEach(t => exclure("trace", t, false))); cocher(); }
+    else menu.querySelectorAll("input").forEach(i => { i.checked = b.dataset.tous === "1"; });
     rendre();
   });
   menu.addEventListener("change", e => {
-    const s = filtres[ouvert] || new Set();
-    e.target.checked ? s.delete(e.target.value) : s.add(e.target.value);
-    if (s.size) filtres[ouvert] = s; else delete filtres[ouvert];
+    if (ouvert === "circuit") choisirPiste(e.target); else exclure(ouvert, e.target.value, !e.target.checked);
     rendre();
   });
   document.addEventListener("mousedown", e => { if (ouvert && !menu.contains(e.target) && !e.target.closest("[data-col]")) fermer(); });

@@ -20,6 +20,8 @@ Dernier relevé : 31/12/2026, saison 2027. Une fiche par circuit dans ce dossier
 | [City Kart](city-kart.md) | absent | | page City Kart Race | facile |
 | [Ancenis](ancenis.md) | 1039 | aucune | Facebook | moyenne |
 | [Val d'Argenton](val-argenton.md) | non trouvé | | billetterie Apex | facile |
+| [Loudun](loudun.md) | à relever | | affiche + billetterie Apex | facile |
+| [Cap Karting, Mer](cap-karting.md) | à relever | | billetterie Apex | facile |
 | [Challans](challans.md) | 146 | aucune | page Endurance | facile |
 | [Sans date 2027](sans-date.md) | Mecamax 837 | aucune | Facebook surtout | à surveiller |
 
@@ -28,6 +30,7 @@ Dernier relevé : 31/12/2026, saison 2027. Une fiche par circuit dans ce dossier
 - **Vérifier l'année avec le jour de la semaine.** Beaucoup de pages gardent l'ancien millésime dans le titre.
 - Les recherches web classiques ne trouvent presque rien : aller directement sur les sites.
 - Les calendriers sont souvent des images : ouvrir l'URL de l'image seule et la lire.
+- SWS peut afficher un reCAPTCHA (vu le 01/01/2027) : à passer soi-même dans le navigateur.
 - Instagram demande une connexion. Rien n'en a été tiré pour 2027.
 - Avec l'extension Chrome, renvoyer un tableau de petites chaînes (une chaîne est coupée à 1 000 caractères) et utiliser `location.pathname` plutôt que l'URL complète.
 

@@ -87,6 +87,7 @@ td a:hover{color:var(--rouge)}
 #menu label{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:5px;cursor:pointer}
 #menu label span{flex:1}
 #menu label small{white-space:nowrap;font-size:13px;color:var(--gris)}
+#menu .sous{margin-left:15px;padding-left:9px;border-left:1px solid var(--trait)}
 #menu input{width:16px;height:16px;accent-color:var(--encre);margin:0}
 
 footer{display:flex;align-items:stretch;gap:2px;padding:0 12px;background:var(--tete);border-top:1px solid #B9BEBB}

@@ -17,6 +17,8 @@
     argenton:  { nom: "Val d'Argenton", ville: "Argentonnay", dep: "79", lat: 46.9848, lon: -0.4446, site: "https://pks-loisirs.fr/courses-stages/", tel: "05 49 80 28 11", piste: "1 280 m" },
     laval:     { nom: "Circuit Beausoleil", ville: "Laval", dep: "53", lat: 48.0363, lon: -0.7429, site: "https://www.karting-laval.fr/courses-ffsa/", tel: "02 43 49 15 95", piste: "1 224 m" },
     lemans:    { nom: "Karting des 24 Heures", ville: "Le Mans", dep: "72", lat: 47.9394, lon: 0.2121, site: "https://www.lemans-karting.com/karting/open-kart/", tel: "02 43 40 80 01" },
+    loudun:    { nom: "Karting de Loudun", ville: "Bournand (Loudun)", dep: "86", lat: 47.0648, lon: 0.0716, site: "https://www.loudun-karting.com/challenges/", tel: "05 49 98 75 12", piste: "1 150 m" },
+    mer:       { nom: "Cap Karting", ville: "Mer", dep: "41", lat: 47.7287, lon: 1.4891, site: "https://www.capkarting.com/evenements", tel: "02 54 81 39 02", piste: "1 500 m" },
     alliot:    { nom: "Circuit Philippe Alliot", ville: "Belleville-sur-Vie", dep: "85", lat: 46.7735, lon: -1.4296, site: "https://karting-philippealliot.com/", tel: "02 51 41 05 05", piste: "916 m", attente: "Pas de date 2027 publiée. En 2026 : endurances d'Halloween et de Noël, annoncées sur Facebook." },
     mecamax:   { nom: "Mecamax", ville: "L'Île-d'Olonne (Les Sables)", dep: "85", lat: 46.5769, lon: -1.7745, site: "https://mecamax.com/evenement/", tel: "02 51 33 11 82", attente: "Pas de date 2027 publiée. En 2026 : course de Noël le 18 décembre." },
     loheac:    { nom: "Actarus Karting", ville: "Lohéac", dep: "35", lat: 47.867, lon: -1.897, site: "https://www.facebook.com/kartingLoheacActarus", tel: "02 99 34 13 13", piste: "1 250 m", attente: "Pas de date 2027 publiée. En 2026 : Sprint Cup en mai, GP d'Halloween, 5 h de Noël début décembre." }
@@ -224,14 +226,18 @@
   /* ---------------- CHALLANS ---------------- */
   add("challans", { titre: "Kartiflette, 4H", type: "endurance", h: 4, kart: "270cc", heure: "8h30", prix: "420 € / équipe", note: "Tartiflette comprise, 17 équipes maximum." }, ["01-31"]);
 
-  /* ---------------- VAL D'ARGENTON (PKS LOISIRS) ---------------- */
-  // MM-JJ | id de la fiche de réservation Apex
-  function pks(base, lignes) {
-    add("argenton", base, lignes.map(function (l) {
-      var p = l.split("|");
-      return { d: p[0], url: "https://www.apex-timing.com/gokarts/event_booking.php?center=266&id=" + p[1] };
+  /* ---------------- BILLETTERIES APEX ---------------- */
+  // MM-JJ | id de la fiche de réservation Apex | heure (si différente de la base)
+  function apex(circuit, centre, base, lignes) {
+    add(circuit, base, lignes.map(function (l) {
+      var p = l.split("|"), o = { d: p[0], url: "https://www.apex-timing.com/gokarts/event_booking.php?center=" + centre + "&id=" + p[1] };
+      if (p[2]) o.heure = p[2];
+      return o;
     }));
   }
+
+  /* ---------------- VAL D'ARGENTON (PKS LOISIRS) ---------------- */
+  function pks(base, lignes) { apex("argenton", 266, base, lignes); }
   var SR = { titre: "Small Race", type: "sprint", kart: "270cc", heure: "8h30", prix: "70 € / pilote", note: "Dès 14 ans, 40 min de roulage." };
   pks(Object.assign({}, SR, { titre: "Small Race inter-pistes", prix: "69 € / pilote" }), ["02-07|3963"]);
   pks(SR, ["03-07|3964", "04-04|3965", "09-05|3966", "11-14|3967"]);
@@ -241,6 +247,40 @@
   pks(Object.assign({ titre: "Endu-Race 4H", h: 4, prix: "380 € / équipe" }, ER), ["02-21|3973"]);
   pks(Object.assign({ titre: "Endu-Race 7H", h: 7, prix: "660 € / équipe" }, ER), ["03-21|3974", "11-28|3977"]);
   pks(Object.assign({ titre: "Endu-Race 10H", h: 10, prix: "950 € / équipe", note: "Deux courses de 5H." }, ER), ["05-29|3975", "10-30|3976"]);
+
+  /* ---------------- CAP KARTING (MER) ---------------- */
+  function mer(base, lignes) { apex("mer", 2, base, lignes); }
+  var ME = { type: "endurance", kart: "390cc", heure: "8h30", note: "Dès 15 ans, 2 à 4 pilotes." };
+  mer(Object.assign({}, ME, { titre: "OpenKart 2H", h: 2, prix: "270 € / équipe" }), ["01-31|29203", "02-28|29207", "04-04|29214", "10-24|29256", "12-05|29266"]);
+  mer(Object.assign({}, ME, { titre: "OpenKart 4H", h: 4, prix: "480 € / équipe", note: "Dès 15 ans, 2 à 5 pilotes." }), ["03-14|29209"]);
+  mer(Object.assign({}, ME, { titre: "OpenKart 5H", h: 5, prix: "584 € / équipe", note: "Dès 15 ans, 2 à 6 pilotes." }), ["07-04|29223", "09-12|29247"]);
+  mer(Object.assign({}, ME, { titre: "OpenKart 12H Midi-Minuit", h: 12, heure: "8h", prix: "1 350 € / équipe", verif: true, note: "Prix à vérifier : la fiche affiche 1 350 €, son texte 1 400 €. Dès 15 ans, jusqu'à 8 pilotes, restauration comprise." }), ["05-08|29220"]);
+  mer(Object.assign({}, ME, { titre: "OpenKart 100 Tours (environ 2H30)", h: 2.5, prix: "310 € / équipe", verif: true, note: "Prix à vérifier : la billetterie l'affiche par personne, pour une course par équipe de 2 à 4. Dès 15 ans." }), ["11-14|29260"]);
+  add("mer", { titre: "24H Cap Karting", type: "endurance", h: 24, heure: "8h", prix: "2 620 € / équipe", note: "Dès 15 ans, 3 à 8 pilotes, 5 repas compris." }, [
+    { d: "10-09", f: "10-10", url: "https://www.apex-timing.com/gokarts/event_booking.php?center=2&id=29249" }]);
+  var MS = { type: "sprint", kart: "390cc", note: "4 courses de 10 min, karts lestés." };
+  mer(Object.assign({ titre: "OpenKart Sprint", heure: "8h30", prix: "90 € / pilote" }, MS), ["03-28|29211", "11-21|29262", "12-12|29264"]);
+  mer(Object.assign({ titre: "OpenKart Sprint nocturne", heure: "19h", prix: "95 € / pilote" }, MS), ["01-30|29201|18h", "07-09|29243", "09-25|29271"]);
+  var MT = { type: "sprint", kart: "390cc", note: "4 courses de 10 min, karts lestés. Un châssis à gagner sur le trophée." };
+  mer(Object.assign({ titre: "Trophée Cap Karting 390", heure: "8h30", prix: "90 € / pilote" }, MT), ["02-21|29205", "08-29|29245"]);
+  mer(Object.assign({ titre: "Trophée Cap Karting 390, nocturne", heure: "19h", prix: "95 € / pilote" }, MT), ["04-10|29218|18h", "10-16|29253"]);
+  mer({ titre: "Trophée Cap Karting Rotax", type: "sprint", kart: "Rotax 125", heure: "8h30", prix: "155 € / pilote", note: "3 courses, karts lestés. Un châssis à gagner sur le trophée." }, ["04-11|29216|14h", "09-26|29273", "10-31|29258"]);
+  mer({ titre: "OpenKart Sprint Junior", type: "sprint", public: "jeunes", kart: "160cc", heure: "8h30", prix: "48 € / pilote", note: "De 7 ans (1,30 m) à 12 ans, 2 courses." },
+    ["03-07|29300", "04-18|29302", "07-11|29304", "08-08|29306", "10-03|29308"]);
+
+  /* ---------------- LOUDUN ---------------- */
+  // Karts Sodi RT10 : cylindrée non publiée, donc pas de champ kart.
+  function loudun(base, lignes) { apex("loudun", 307, base, lignes); }
+  var LV = { type: "sprint", heure: "8h30", prix: "70 € / pilote", note: "Kart Sodi RT10, dès 15 ans, 45 min." };
+  loudun(Object.assign({ titre: "Sprint RT10" }, LV), ["02-14|4984", "04-04|4999", "06-06|5000", "12-05|5002"]);
+  loudun(Object.assign({ titre: "Sprint RT10 nocturne" }, LV), ["09-25|5001|18h"]);
+  var LR = { type: "sprint", kart: "Rotax 125", heure: "8h30", prix: "150 € / pilote", note: "Dès 16 ans." };
+  loudun(Object.assign({ titre: "Sprint Rotax" }, LR), ["03-21|4996", "08-29|5007", "10-24|5008", "11-14|5009"]);
+  loudun(Object.assign({ titre: "Sprint Rotax nocturne" }, LR), ["05-15|5006|19h"]);
+  loudun({ titre: "Endurance 10H", type: "endurance", h: 10, heure: "9h", prix: "950 € / équipe", note: "Dès 15 ans, 2 à 6 pilotes. Remise de 10 % annoncée jusqu'au 7 février." }, ["03-06|4987"]);
+  loudun({ titre: "Endurance 2H30 nocturne", type: "endurance", h: 2.5, prix: "280 € / équipe", verif: true, note: "Heure à vérifier : la billetterie indique 8h pour une course nocturne. Dès 15 ans." }, ["04-17|5004"]);
+  loudun({ titre: "Endurance 2H30", type: "endurance", h: 2.5, heure: "8h", prix: "280 € / équipe", note: "Dès 15 ans." }, ["07-25|5005"]);
+  loudun({ titre: "Endurance 2H", type: "endurance", h: 2, prix: "230 € / équipe", verif: true, note: "Heure à vérifier : la billetterie indique 18h, l'affiche ne l'annonce pas en nocturne. Dès 15 ans." }, ["11-07|5003"]);
 
   courses.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.circuit < b.circuit ? -1 : a.circuit > b.circuit ? 1 : 0); });
   courses.forEach(function (c) {

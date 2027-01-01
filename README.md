@@ -1,4 +1,4 @@
-# Karting en location 2027
+# Karting de location 2027
 
 Site statique, sans installation : ouvrir `index.html`.
 
